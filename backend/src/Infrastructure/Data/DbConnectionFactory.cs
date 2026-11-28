@@ -1,10 +1,17 @@
 using System.Data;
+using Dapper;
 using Npgsql;
 
 namespace InvestirGo.API.Infrastructure.Data;
 
 public class DbConnectionFactory
 {
+    static DbConnectionFactory()
+    {
+        SqlMapper.AddTypeHandler(new DateTimeOffsetHandler());
+        SqlMapper.AddTypeHandler(new NullableDateTimeOffsetHandler());
+    }
+
     private readonly string _connectionString;
 
     public DbConnectionFactory(IConfiguration configuration)

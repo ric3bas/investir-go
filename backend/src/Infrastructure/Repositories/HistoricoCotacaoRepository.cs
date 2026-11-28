@@ -9,6 +9,7 @@ public sealed class HistoricoCotacaoRepository(DbConnectionFactory dbFactory) : 
 {
     public async Task SalvarPontoAsync(HistoricoCotacao ponto, CancellationToken cancellationToken = default)
     {
+        ponto.DataHora = ponto.DataHora.ToUniversalTime();
         using var conn = dbFactory.CreateConnection();
         const string sql = """
             INSERT INTO inv.ativo_historico_cotacoes
@@ -29,7 +30,11 @@ public sealed class HistoricoCotacaoRepository(DbConnectionFactory dbFactory) : 
 
     public async Task SalvarPontosLoteAsync(IEnumerable<HistoricoCotacao> pontos, CancellationToken cancellationToken = default)
     {
-        var lista = pontos.ToList();
+        var lista = pontos.Select(p =>
+        {
+            p.DataHora = p.DataHora.ToUniversalTime();
+            return p;
+        }).ToList();
         if (lista.Count == 0) return;
         using var conn = dbFactory.CreateConnection();
         const string sql = """
@@ -64,7 +69,7 @@ public sealed class HistoricoCotacaoRepository(DbConnectionFactory dbFactory) : 
         """;
         var resultado = await conn.QueryAsync<HistoricoCotacao>(new CommandDefinition(
             sql,
-            new { Ticker = ticker.ToUpperInvariant(), TipoPonto = tipoPonto, Inicio = inicio, Fim = fim },
+            new { Ticker = ticker.ToUpperInvariant(), TipoPonto = tipoPonto, Inicio = inicio.ToUniversalTime(), Fim = fim.ToUniversalTime() },
             cancellationToken: cancellationToken));
         return resultado.ToList();
     }
@@ -96,7 +101,7 @@ public sealed class HistoricoCotacaoRepository(DbConnectionFactory dbFactory) : 
         """;
         return await conn.ExecuteScalarAsync<int>(new CommandDefinition(
             sql,
-            new { Ticker = ticker.ToUpperInvariant(), TipoPonto = tipoPonto, Inicio = inicio },
+            new { Ticker = ticker.ToUpperInvariant(), TipoPonto = tipoPonto, Inicio = inicio.ToUniversalTime() },
             cancellationToken: cancellationToken));
     }
 }

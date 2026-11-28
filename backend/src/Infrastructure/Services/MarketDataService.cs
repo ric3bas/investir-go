@@ -328,12 +328,13 @@ public sealed class MarketDataService
 
         var pontosDto = pontosDb.Select(x =>
         {
+            var dataLocal = BrazilMarketClock.Convert(x.DataHora);
             var dataLabel = ehIntradiario
-                ? x.DataHora.ToString("HH:mm")
-                : (usarMesAno ? x.DataHora.ToString("MM/yy") : x.DataHora.ToString("dd/MM"));
+                ? dataLocal.ToString("HH:mm")
+                : (usarMesAno ? dataLocal.ToString("MM/yy") : dataLocal.ToString("dd/MM"));
             var dataCompleta = ehIntradiario
-                ? $"{x.DataHora:dd/MM/yyyy} às {x.DataHora:HH:mm}"
-                : x.DataHora.ToString("dd/MM/yyyy");
+                ? $"{dataLocal:dd/MM/yyyy} às {dataLocal:HH:mm}"
+                : dataLocal.ToString("dd/MM/yyyy");
             var varPonto = inicial == 0 ? 0 : (x.Preco - inicial) / inicial * 100m;
             return new HistoricoPontoDto(
                 dataLabel,
