@@ -18,7 +18,7 @@ public class JwtOptions
 {
     public string Issuer { get; set; } = "InvestirGo";
     public string Audience { get; set; } = "InvestirGoClient";
-    public string SecretKey { get; set; } = "InvestirGo_SuperSecret_SecurityKey_MustBeAtLeast32Bytes_2026";
+    public string SecretKey { get; set; } = string.Empty;
     public int AccessTokenLifetimeMinutes { get; set; } = 10;
 }
 
@@ -50,8 +50,8 @@ public class Argon2Options
 public class TotpOptions
 {
     public string Issuer { get; set; } = "InvestirGo";
-    // Chave de 32 bytes em Base64 para cifragem AES-256-GCM dos segredos TOTP no banco
-    public string EncryptionKeyBase64 { get; set; } = "qZ3jN8wK1sL0vP9xT2yU5aB7cE4fH6mI8jK9oL1pQ3s=";
+    // Chave de 32 bytes em Base64 para cifragem AES-256-GCM dos segredos TOTP no banco (injetada via config)
+    public string EncryptionKeyBase64 { get; set; } = string.Empty;
     public int StepSeconds { get; set; } = 30;
     public int TotpSize { get; set; } = 6;
     public int RecoveryCodesCount { get; set; } = 8;

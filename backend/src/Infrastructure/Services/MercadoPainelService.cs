@@ -15,6 +15,7 @@ public sealed class MercadoPainelService(
     ILogger<MercadoPainelService> logger)
 {
     private const string CacheKey = "mercado:painel:v1";
+    private const string UltimoDolarKey = "mercado:painel:dolar:ultimo";
     private static readonly SemaphoreSlim ConsultaGlobal = new(1, 1);
 
     public async Task<MercadoPainelDto> ObterAsync(bool forcar, CancellationToken cancellationToken = default)
@@ -107,28 +108,58 @@ public sealed class MercadoPainelService(
                 client.DefaultRequestHeaders.TryAddWithoutValidation("x-api-key", apiKey);
             client.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
 
-            var atualTask = client.GetFromJsonAsync<Dictionary<string, AwesomeMoedaDto>>(
-                "json/last/USD-BRL", cancellationToken);
-            var historicoTask = client.GetFromJsonAsync<List<AwesomeMoedaDto>>(
-                "json/daily/USD-BRL/30", cancellationToken);
-            await Task.WhenAll(atualTask, historicoTask);
+            // 1. Consulta a cotação atual (prioritária e leve)
+            AwesomeMoedaDto? atual = null;
+            try
+            {
+                var dict = await client.GetFromJsonAsync<Dictionary<string, AwesomeMoedaDto>>(
+                    "json/last/USD-BRL", cancellationToken);
+                atual = dict?.GetValueOrDefault("USDBRL");
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Falha ao consultar cotação atual USD-BRL da AwesomeAPI.");
+            }
 
-            var atual = (await atualTask)?.GetValueOrDefault("USDBRL")
-                ?? throw new MarketDataException("A fonte não retornou a cotação USD/BRL.");
+            if (atual is null || Decimal(atual.Bid) <= 0)
+            {
+                // Se falhou a consulta externa, resgata o último dólar válido do cache de resiliência
+                if (cache.TryGetValue<MercadoIndicadorDto>(UltimoDolarKey, out var dolarCache) && dolarCache is not null)
+                {
+                    return (dolarCache, "Cotação do dólar preservada da última leitura válida.");
+                }
+
+                throw new MarketDataException("A fonte não retornou a cotação USD/BRL.");
+            }
+
             var valorAtual = Decimal(atual.Bid);
-            if (valorAtual <= 0)
-                throw new MarketDataException("A fonte retornou uma cotação USD/BRL inválida.");
-
             var atualizadoEm = Timestamp(atual.Timestamp);
-            var historico = (await historicoTask ?? [])
-                .Select(item => new { Data = Timestamp(item.Timestamp), Valor = Decimal(item.Bid) })
-                .Where(item => item.Valor > 0)
-                .OrderBy(item => item.Data)
-                .Select(item => new MercadoPontoDto(item.Data, Math.Round(item.Valor, 4)))
-                .ToList();
+
+            // 2. Consulta o histórico diário de forma independente (não derruba a cotação atual se falhar)
+            List<MercadoPontoDto> historico = [];
+            try
+            {
+                var historicoBruto = await client.GetFromJsonAsync<List<AwesomeMoedaDto>>(
+                    "json/daily/USD-BRL/30", cancellationToken);
+
+                if (historicoBruto is not null)
+                {
+                    historico = historicoBruto
+                        .Select(item => new { Data = Timestamp(item.Timestamp), Valor = Decimal(item.Bid) })
+                        .Where(item => item.Valor > 0)
+                        .OrderBy(item => item.Data)
+                        .Select(item => new MercadoPontoDto(item.Data, Math.Round(item.Valor, 4)))
+                        .ToList();
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Histórico de 30 dias do dólar indisponível; utilizando cotação atual.");
+            }
+
             AdicionarOuSubstituirUltimoPonto(historico, atualizadoEm, valorAtual);
 
-            return (new MercadoIndicadorDto(
+            var indicador = new MercadoIndicadorDto(
                 "USD/BRL",
                 "Dólar comercial",
                 "reais",
@@ -138,11 +169,20 @@ public sealed class MercadoPainelService(
                 Math.Round(Decimal(atual.High), 4),
                 atualizadoEm,
                 "AwesomeAPI",
-                historico), null);
+                historico);
+
+            // Salva no cache de resiliência por 24 horas
+            cache.Set(UltimoDolarKey, indicador, TimeSpan.FromHours(24));
+
+            return (indicador, null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Falha ao consultar o dólar comercial.");
+            if (cache.TryGetValue<MercadoIndicadorDto>(UltimoDolarKey, out var dolarCache) && dolarCache is not null)
+            {
+                return (dolarCache, "Cotação do dólar preservada.");
+            }
             return (null, "Dólar comercial indisponível no momento.");
         }
     }

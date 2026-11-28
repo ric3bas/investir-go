@@ -1,4 +1,5 @@
 import { Ativo, HistoricoAtivo, HistoricoPonto, PeriodoHistorico, PeriodoPerformance, PerformanceAtivo, NoticiaAtivo, Operacao, Provento, PosicaoCarteira, ResumoCarteira } from '../types';
+import { STORAGE_KEYS } from '../config/appConfig';
 
 // ==========================================
 // 1. BASE DE ATIVOS: TOP 30 DA B3 & FIIs
@@ -48,54 +49,54 @@ export const ATIVOS_ADICIONAIS_B3: {
   precoAtual: number;
   dividendYield: number;
 }[] = [
-  // AÇÕES POPULARES DA B3
-  { ticker: 'BBSE3', nome: 'BB Seguridade Participações S.A.', tipo: 'Acao', setor: 'Previdência e Seguros', precoAtual: 35.40, dividendYield: 8.90 },
-  { ticker: 'CXSE3', nome: 'Caixa Seguridade Participações S.A.', tipo: 'Acao', setor: 'Previdência e Seguros', precoAtual: 14.80, dividendYield: 8.20 },
-  { ticker: 'EGIE3', nome: 'Engie Brasil Energia S.A.', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 42.10, dividendYield: 7.40 },
-  { ticker: 'CPLE6', nome: 'Copel - Companhia Paranaense de Energia', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 9.85, dividendYield: 8.10 },
-  { ticker: 'CMIG4', nome: 'Companhia Energética de Minas Gerais', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 11.20, dividendYield: 9.50 },
-  { ticker: 'ELET3', nome: 'Centrais Elétricas Brasileiras S.A. (Eletrobras)', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 39.50, dividendYield: 3.20 },
-  { ticker: 'SBSP3', nome: 'Companhia de Saneamento Básico de SP (Sabesp)', tipo: 'Acao', setor: 'Água e Saneamento', precoAtual: 89.40, dividendYield: 4.10 },
-  { ticker: 'EQTL3', nome: 'Equatorial Energia S.A.', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 32.10, dividendYield: 4.80 },
-  { ticker: 'CSAN3', nome: 'Cosan S.A.', tipo: 'Acao', setor: 'Agronegócio e Logística', precoAtual: 12.30, dividendYield: 4.50 },
-  { ticker: 'GGBR4', nome: 'Gerdau S.A.', tipo: 'Acao', setor: 'Siderurgia e Metalurgia', precoAtual: 18.90, dividendYield: 6.80 },
-  { ticker: 'USIM5', nome: 'Usinas Siderúrgicas de Minas Gerais S.A.', tipo: 'Acao', setor: 'Siderurgia', precoAtual: 6.25, dividendYield: 3.80 },
-  { ticker: 'CSNA3', nome: 'Companhia Siderúrgica Nacional', tipo: 'Acao', setor: 'Siderurgia', precoAtual: 11.50, dividendYield: 7.20 },
-  { ticker: 'SUZB3', nome: 'Suzano S.A.', tipo: 'Acao', setor: 'Papel e Celulose', precoAtual: 56.40, dividendYield: 4.30 },
-  { ticker: 'KLBN11', nome: 'Klabin S.A. Unit', tipo: 'Acao', setor: 'Papel e Celulose', precoAtual: 21.80, dividendYield: 6.90 },
-  { ticker: 'RADL3', nome: 'Raia Drogasil S.A.', tipo: 'Acao', setor: 'Comércio e Farmácias', precoAtual: 25.40, dividendYield: 1.50 },
-  { ticker: 'LREN3', nome: 'Lojas Renner S.A.', tipo: 'Acao', setor: 'Comércio / Vestuário', precoAtual: 17.20, dividendYield: 3.80 },
-  { ticker: 'MGLU3', nome: 'Magazine Luiza S.A.', tipo: 'Acao', setor: 'Comércio Varejista', precoAtual: 9.15, dividendYield: 0.00 },
-  { ticker: 'B3SA3', nome: 'B3 S.A. - Brasil, Bolsa, Balcão', tipo: 'Acao', setor: 'Serviços Financeiros', precoAtual: 11.05, dividendYield: 5.40 },
-  { ticker: 'EMBR3', nome: 'Embraer S.A.', tipo: 'Acao', setor: 'Aeroespacial e Defesa', precoAtual: 51.30, dividendYield: 1.20 },
-  { ticker: 'VIVT3', nome: 'Telefônica Brasil S.A. (Vivo)', tipo: 'Acao', setor: 'Telecomunicações', precoAtual: 53.80, dividendYield: 7.60 },
-  { ticker: 'TIMS3', nome: 'TIM S.A.', tipo: 'Acao', setor: 'Telecomunicações', precoAtual: 17.40, dividendYield: 6.80 },
-  { ticker: 'TOTS3', nome: 'TOTVS S.A.', tipo: 'Acao', setor: 'Tecnologia / Software', precoAtual: 31.50, dividendYield: 2.10 },
-  { ticker: 'JBSS3', nome: 'JBS S.A.', tipo: 'Acao', setor: 'Alimentos Processados', precoAtual: 35.80, dividendYield: 6.50 },
-  { ticker: 'BRFS3', nome: 'BRF S.A.', tipo: 'Acao', setor: 'Alimentos', precoAtual: 24.10, dividendYield: 3.10 },
-  { ticker: 'SLCE3', nome: 'SLC Agrícola S.A.', tipo: 'Acao', setor: 'Agricultura', precoAtual: 18.70, dividendYield: 5.90 },
+    // AÇÕES POPULARES DA B3
+    { ticker: 'BBSE3', nome: 'BB Seguridade Participações S.A.', tipo: 'Acao', setor: 'Previdência e Seguros', precoAtual: 35.40, dividendYield: 8.90 },
+    { ticker: 'CXSE3', nome: 'Caixa Seguridade Participações S.A.', tipo: 'Acao', setor: 'Previdência e Seguros', precoAtual: 14.80, dividendYield: 8.20 },
+    { ticker: 'EGIE3', nome: 'Engie Brasil Energia S.A.', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 42.10, dividendYield: 7.40 },
+    { ticker: 'CPLE6', nome: 'Copel - Companhia Paranaense de Energia', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 9.85, dividendYield: 8.10 },
+    { ticker: 'CMIG4', nome: 'Companhia Energética de Minas Gerais', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 11.20, dividendYield: 9.50 },
+    { ticker: 'ELET3', nome: 'Centrais Elétricas Brasileiras S.A. (Eletrobras)', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 39.50, dividendYield: 3.20 },
+    { ticker: 'SBSP3', nome: 'Companhia de Saneamento Básico de SP (Sabesp)', tipo: 'Acao', setor: 'Água e Saneamento', precoAtual: 89.40, dividendYield: 4.10 },
+    { ticker: 'EQTL3', nome: 'Equatorial Energia S.A.', tipo: 'Acao', setor: 'Energia Elétrica', precoAtual: 32.10, dividendYield: 4.80 },
+    { ticker: 'CSAN3', nome: 'Cosan S.A.', tipo: 'Acao', setor: 'Agronegócio e Logística', precoAtual: 12.30, dividendYield: 4.50 },
+    { ticker: 'GGBR4', nome: 'Gerdau S.A.', tipo: 'Acao', setor: 'Siderurgia e Metalurgia', precoAtual: 18.90, dividendYield: 6.80 },
+    { ticker: 'USIM5', nome: 'Usinas Siderúrgicas de Minas Gerais S.A.', tipo: 'Acao', setor: 'Siderurgia', precoAtual: 6.25, dividendYield: 3.80 },
+    { ticker: 'CSNA3', nome: 'Companhia Siderúrgica Nacional', tipo: 'Acao', setor: 'Siderurgia', precoAtual: 11.50, dividendYield: 7.20 },
+    { ticker: 'SUZB3', nome: 'Suzano S.A.', tipo: 'Acao', setor: 'Papel e Celulose', precoAtual: 56.40, dividendYield: 4.30 },
+    { ticker: 'KLBN11', nome: 'Klabin S.A. Unit', tipo: 'Acao', setor: 'Papel e Celulose', precoAtual: 21.80, dividendYield: 6.90 },
+    { ticker: 'RADL3', nome: 'Raia Drogasil S.A.', tipo: 'Acao', setor: 'Comércio e Farmácias', precoAtual: 25.40, dividendYield: 1.50 },
+    { ticker: 'LREN3', nome: 'Lojas Renner S.A.', tipo: 'Acao', setor: 'Comércio / Vestuário', precoAtual: 17.20, dividendYield: 3.80 },
+    { ticker: 'MGLU3', nome: 'Magazine Luiza S.A.', tipo: 'Acao', setor: 'Comércio Varejista', precoAtual: 9.15, dividendYield: 0.00 },
+    { ticker: 'B3SA3', nome: 'B3 S.A. - Brasil, Bolsa, Balcão', tipo: 'Acao', setor: 'Serviços Financeiros', precoAtual: 11.05, dividendYield: 5.40 },
+    { ticker: 'EMBR3', nome: 'Embraer S.A.', tipo: 'Acao', setor: 'Aeroespacial e Defesa', precoAtual: 51.30, dividendYield: 1.20 },
+    { ticker: 'VIVT3', nome: 'Telefônica Brasil S.A. (Vivo)', tipo: 'Acao', setor: 'Telecomunicações', precoAtual: 53.80, dividendYield: 7.60 },
+    { ticker: 'TIMS3', nome: 'TIM S.A.', tipo: 'Acao', setor: 'Telecomunicações', precoAtual: 17.40, dividendYield: 6.80 },
+    { ticker: 'TOTS3', nome: 'TOTVS S.A.', tipo: 'Acao', setor: 'Tecnologia / Software', precoAtual: 31.50, dividendYield: 2.10 },
+    { ticker: 'JBSS3', nome: 'JBS S.A.', tipo: 'Acao', setor: 'Alimentos Processados', precoAtual: 35.80, dividendYield: 6.50 },
+    { ticker: 'BRFS3', nome: 'BRF S.A.', tipo: 'Acao', setor: 'Alimentos', precoAtual: 24.10, dividendYield: 3.10 },
+    { ticker: 'SLCE3', nome: 'SLC Agrícola S.A.', tipo: 'Acao', setor: 'Agricultura', precoAtual: 18.70, dividendYield: 5.90 },
 
-  // FUNDOS IMOBILIÁRIOS (FIIs) E FIAGROS
-  { ticker: 'KNRI11', nome: 'Kinea Renda Imobiliária FII', tipo: 'FII', setor: 'Híbrido / Lajes e Galpões', precoAtual: 154.20, dividendYield: 8.50 },
-  { ticker: 'BTHF11', nome: 'BTG Pactual Hedge Fund FII', tipo: 'FII', setor: 'FOF / Hedge Fund', precoAtual: 9.80, dividendYield: 12.20 },
-  { ticker: 'RBRR11', nome: 'RBR Rendimento High Grade FII', tipo: 'FII', setor: 'Papel / CRI High Grade', precoAtual: 92.50, dividendYield: 11.40 },
-  { ticker: 'VRTA11', nome: 'Fator Veritá FII', tipo: 'FII', setor: 'Papel / CRI', precoAtual: 88.60, dividendYield: 12.00 },
-  { ticker: 'RECR11', nome: 'REC Recebíveis Imobiliários FII', tipo: 'FII', setor: 'Papel / CRI', precoAtual: 83.40, dividendYield: 12.70 },
-  { ticker: 'IRDM11', nome: 'Iridium Recebíveis Imobiliários FII', tipo: 'FII', setor: 'Papel / CRI', precoAtual: 72.80, dividendYield: 13.20 },
-  { ticker: 'VGIR11', nome: 'Valora RE III FII', tipo: 'FII', setor: 'Papel / CDI', precoAtual: 9.60, dividendYield: 13.10 },
-  { ticker: 'VINO11', nome: 'Vinci Offices FII', tipo: 'FII', setor: 'Lajes Corporativas', precoAtual: 6.85, dividendYield: 9.80 },
-  { ticker: 'BRCO11', nome: 'Bresco Logística FII', tipo: 'FII', setor: 'Logística / Galpões', precoAtual: 119.50, dividendYield: 9.10 },
-  { ticker: 'LVBI11', nome: 'VBI Logística FII', tipo: 'FII', setor: 'Logística / Galpões', precoAtual: 112.30, dividendYield: 8.80 },
-  { ticker: 'PVBI11', nome: 'VBI Prime Properties FII', tipo: 'FII', setor: 'Lajes Corporativas', precoAtual: 95.80, dividendYield: 8.40 },
-  { ticker: 'GARE11', nome: 'Guardian Real Estate FII', tipo: 'FII', setor: 'Renda Urbana / Logística', precoAtual: 9.15, dividendYield: 11.20 },
-  { ticker: 'RZTR11', nome: 'Riza Terrax FII', tipo: 'FII', setor: 'Terras Agrícolas', precoAtual: 93.40, dividendYield: 12.50 },
-  { ticker: 'VGIA11', nome: 'Valora CRA Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 8.70, dividendYield: 14.50 },
-  { ticker: 'KNCA11', nome: 'Kinea Crédito Agro Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 101.20, dividendYield: 13.80 },
-  { ticker: 'SNAG11', nome: 'Suno Agro Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 10.05, dividendYield: 12.90 },
-  { ticker: 'RURA11', nome: 'Itaú Asset Rural Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 9.90, dividendYield: 13.40 },
-  { ticker: 'HGBS11', nome: 'Hedge Brasil Shopping FII', tipo: 'FII', setor: 'Shopping Centers', precoAtual: 218.00, dividendYield: 8.70 },
-  { ticker: 'HSML11', nome: 'HSI Malls FII', tipo: 'FII', setor: 'Shopping Centers', precoAtual: 92.50, dividendYield: 9.50 },
-];
+    // FUNDOS IMOBILIÁRIOS (FIIs) E FIAGROS
+    { ticker: 'KNRI11', nome: 'Kinea Renda Imobiliária FII', tipo: 'FII', setor: 'Híbrido / Lajes e Galpões', precoAtual: 154.20, dividendYield: 8.50 },
+    { ticker: 'BTHF11', nome: 'BTG Pactual Hedge Fund FII', tipo: 'FII', setor: 'FOF / Hedge Fund', precoAtual: 9.80, dividendYield: 12.20 },
+    { ticker: 'RBRR11', nome: 'RBR Rendimento High Grade FII', tipo: 'FII', setor: 'Papel / CRI High Grade', precoAtual: 92.50, dividendYield: 11.40 },
+    { ticker: 'VRTA11', nome: 'Fator Veritá FII', tipo: 'FII', setor: 'Papel / CRI', precoAtual: 88.60, dividendYield: 12.00 },
+    { ticker: 'RECR11', nome: 'REC Recebíveis Imobiliários FII', tipo: 'FII', setor: 'Papel / CRI', precoAtual: 83.40, dividendYield: 12.70 },
+    { ticker: 'IRDM11', nome: 'Iridium Recebíveis Imobiliários FII', tipo: 'FII', setor: 'Papel / CRI', precoAtual: 72.80, dividendYield: 13.20 },
+    { ticker: 'VGIR11', nome: 'Valora RE III FII', tipo: 'FII', setor: 'Papel / CDI', precoAtual: 9.60, dividendYield: 13.10 },
+    { ticker: 'VINO11', nome: 'Vinci Offices FII', tipo: 'FII', setor: 'Lajes Corporativas', precoAtual: 6.85, dividendYield: 9.80 },
+    { ticker: 'BRCO11', nome: 'Bresco Logística FII', tipo: 'FII', setor: 'Logística / Galpões', precoAtual: 119.50, dividendYield: 9.10 },
+    { ticker: 'LVBI11', nome: 'VBI Logística FII', tipo: 'FII', setor: 'Logística / Galpões', precoAtual: 112.30, dividendYield: 8.80 },
+    { ticker: 'PVBI11', nome: 'VBI Prime Properties FII', tipo: 'FII', setor: 'Lajes Corporativas', precoAtual: 95.80, dividendYield: 8.40 },
+    { ticker: 'GARE11', nome: 'Guardian Real Estate FII', tipo: 'FII', setor: 'Renda Urbana / Logística', precoAtual: 9.15, dividendYield: 11.20 },
+    { ticker: 'RZTR11', nome: 'Riza Terrax FII', tipo: 'FII', setor: 'Terras Agrícolas', precoAtual: 93.40, dividendYield: 12.50 },
+    { ticker: 'VGIA11', nome: 'Valora CRA Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 8.70, dividendYield: 14.50 },
+    { ticker: 'KNCA11', nome: 'Kinea Crédito Agro Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 101.20, dividendYield: 13.80 },
+    { ticker: 'SNAG11', nome: 'Suno Agro Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 10.05, dividendYield: 12.90 },
+    { ticker: 'RURA11', nome: 'Itaú Asset Rural Fiagro', tipo: 'FII', setor: 'Fiagro / CRA', precoAtual: 9.90, dividendYield: 13.40 },
+    { ticker: 'HGBS11', nome: 'Hedge Brasil Shopping FII', tipo: 'FII', setor: 'Shopping Centers', precoAtual: 218.00, dividendYield: 8.70 },
+    { ticker: 'HSML11', nome: 'HSI Malls FII', tipo: 'FII', setor: 'Shopping Centers', precoAtual: 92.50, dividendYield: 9.50 },
+  ];
 
 export const CATALOGO_MERCADO_B3 = [
   ...TOP_30_ATIVOS.map((a) => ({
@@ -205,36 +206,36 @@ interface VariacoesMultiPeriodo {
 }
 
 const VARIACOES_MAP: Record<string, VariacoesMultiPeriodo> = {
-  PRIO3:  { var1D: 2.10,  var7D: 6.85,  var15D: 12.40, retorno5Anos: 182.50 },
-  WEGE3:  { var1D: 1.45,  var7D: 5.40,  var15D: 8.90,  retorno5Anos: 68.20 },
-  PETR4:  { var1D: 1.20,  var7D: 4.15,  var15D: 7.60,  retorno5Anos: 88.40 },
-  RENT3:  { var1D: 0.90,  var7D: 3.10,  var15D: 5.20,  retorno5Anos: 14.50 },
-  ITUB4:  { var1D: 0.75,  var7D: 3.20,  var15D: 5.80,  retorno5Anos: 46.80 },
-  ITSA4:  { var1D: 0.60,  var7D: 2.80,  var15D: 4.90,  retorno5Anos: 39.20 },
-  SANB4:  { var1D: 0.50,  var7D: 2.10,  var15D: 3.70,  retorno5Anos: 22.10 },
-  BBAS3:  { var1D: 0.45,  var7D: 3.80,  var15D: 6.40,  retorno5Anos: 56.40 },
-  TRXF11: { var1D: 0.45,  var7D: 2.10,  var15D: 3.60,  retorno5Anos: 18.20 },
-  BTLG11: { var1D: 0.40,  var7D: 2.40,  var15D: 3.90,  retorno5Anos: 14.80 },
-  HGLG11: { var1D: 0.35,  var7D: 1.90,  var15D: 4.30,  retorno5Anos: 12.40 },
-  TGAR11: { var1D: 0.30,  var7D: 1.60,  var15D: 2.90,  retorno5Anos: 16.50 },
-  BBDC4:  { var1D: 0.28,  var7D: 1.40,  var15D: 2.50,  retorno5Anos: -8.40 },
-  HGRU11: { var1D: 0.25,  var7D: 1.30,  var15D: 2.80,  retorno5Anos: 15.60 },
-  XPML11: { var1D: 0.20,  var7D: 1.15,  var15D: 2.40,  retorno5Anos: 11.20 },
-  ALZR11: { var1D: 0.20,  var7D: 0.95,  var15D: 1.80,  retorno5Anos: 9.80 },
-  XPLG11: { var1D: 0.18,  var7D: 0.85,  var15D: 1.70,  retorno5Anos: 8.50 },
-  BBDC3:  { var1D: 0.15,  var7D: 1.10,  var15D: 2.00,  retorno5Anos: -6.20 },
-  VISC11: { var1D: 0.15,  var7D: 0.70,  var15D: 1.50,  retorno5Anos: 10.40 },
-  TAEE11: { var1D: 0.10,  var7D: 0.60,  var15D: 1.20,  retorno5Anos: 32.50 },
-  MXRF11: { var1D: 0.10,  var7D: 0.40,  var15D: 0.90,  retorno5Anos: 6.80 },
-  KNHY11: { var1D: 0.10,  var7D: -0.30, var15D: -1.20, retorno5Anos: 7.20 },
-  KNCR11: { var1D: 0.05,  var7D: 0.35,  var15D: 0.80,  retorno5Anos: 8.40 },
-  VGHF11: { var1D: 0.00,  var7D: -0.60, var15D: -0.80, retorno5Anos: -3.50 },
+  PRIO3: { var1D: 2.10, var7D: 6.85, var15D: 12.40, retorno5Anos: 182.50 },
+  WEGE3: { var1D: 1.45, var7D: 5.40, var15D: 8.90, retorno5Anos: 68.20 },
+  PETR4: { var1D: 1.20, var7D: 4.15, var15D: 7.60, retorno5Anos: 88.40 },
+  RENT3: { var1D: 0.90, var7D: 3.10, var15D: 5.20, retorno5Anos: 14.50 },
+  ITUB4: { var1D: 0.75, var7D: 3.20, var15D: 5.80, retorno5Anos: 46.80 },
+  ITSA4: { var1D: 0.60, var7D: 2.80, var15D: 4.90, retorno5Anos: 39.20 },
+  SANB4: { var1D: 0.50, var7D: 2.10, var15D: 3.70, retorno5Anos: 22.10 },
+  BBAS3: { var1D: 0.45, var7D: 3.80, var15D: 6.40, retorno5Anos: 56.40 },
+  TRXF11: { var1D: 0.45, var7D: 2.10, var15D: 3.60, retorno5Anos: 18.20 },
+  BTLG11: { var1D: 0.40, var7D: 2.40, var15D: 3.90, retorno5Anos: 14.80 },
+  HGLG11: { var1D: 0.35, var7D: 1.90, var15D: 4.30, retorno5Anos: 12.40 },
+  TGAR11: { var1D: 0.30, var7D: 1.60, var15D: 2.90, retorno5Anos: 16.50 },
+  BBDC4: { var1D: 0.28, var7D: 1.40, var15D: 2.50, retorno5Anos: -8.40 },
+  HGRU11: { var1D: 0.25, var7D: 1.30, var15D: 2.80, retorno5Anos: 15.60 },
+  XPML11: { var1D: 0.20, var7D: 1.15, var15D: 2.40, retorno5Anos: 11.20 },
+  ALZR11: { var1D: 0.20, var7D: 0.95, var15D: 1.80, retorno5Anos: 9.80 },
+  XPLG11: { var1D: 0.18, var7D: 0.85, var15D: 1.70, retorno5Anos: 8.50 },
+  BBDC3: { var1D: 0.15, var7D: 1.10, var15D: 2.00, retorno5Anos: -6.20 },
+  VISC11: { var1D: 0.15, var7D: 0.70, var15D: 1.50, retorno5Anos: 10.40 },
+  TAEE11: { var1D: 0.10, var7D: 0.60, var15D: 1.20, retorno5Anos: 32.50 },
+  MXRF11: { var1D: 0.10, var7D: 0.40, var15D: 0.90, retorno5Anos: 6.80 },
+  KNHY11: { var1D: 0.10, var7D: -0.30, var15D: -1.20, retorno5Anos: 7.20 },
+  KNCR11: { var1D: 0.05, var7D: 0.35, var15D: 0.80, retorno5Anos: 8.40 },
+  VGHF11: { var1D: 0.00, var7D: -0.60, var15D: -0.80, retorno5Anos: -3.50 },
   KNIP11: { var1D: -0.10, var7D: -0.90, var15D: -1.80, retorno5Anos: 2.10 },
-  TAEE4:  { var1D: -0.15, var7D: -1.20, var15D: -2.40, retorno5Anos: 28.60 },
+  TAEE4: { var1D: -0.15, var7D: -1.20, var15D: -2.40, retorno5Anos: 28.60 },
   CPTS11: { var1D: -0.25, var7D: -2.10, var15D: -4.30, retorno5Anos: -15.40 },
-  POMO4:  { var1D: -0.26, var7D: -3.20, var15D: -5.80, retorno5Anos: 48.90 },
-  ABEV3:  { var1D: -0.30, var7D: -1.90, var15D: -3.60, retorno5Anos: -18.20 },
-  VALE3:  { var1D: -0.80, var7D: -4.50, var15D: -7.20, retorno5Anos: -24.50 },
+  POMO4: { var1D: -0.26, var7D: -3.20, var15D: -5.80, retorno5Anos: 48.90 },
+  ABEV3: { var1D: -0.30, var7D: -1.90, var15D: -3.60, retorno5Anos: -18.20 },
+  VALE3: { var1D: -0.80, var7D: -4.50, var15D: -7.20, retorno5Anos: -24.50 },
 };
 
 // ==========================================
@@ -669,11 +670,9 @@ export const NOTICIAS_MERCADO: NoticiaAtivo[] = [
 // ==========================================
 // 5. GERENCIAMENTO DE FAVORITOS (LOCALSTORAGE)
 // ==========================================
-const STORAGE_KEY_FAVORITOS = 'investirgo_ativos_favoritos';
-
 export function getFavoritos(): string[] {
   try {
-    const salvo = localStorage.getItem(STORAGE_KEY_FAVORITOS);
+    const salvo = localStorage.getItem(STORAGE_KEYS.FAVORITOS);
     if (salvo) {
       const parsed = JSON.parse(salvo);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -689,7 +688,7 @@ export function getFavoritos(): string[] {
 
 export function salvarFavoritos(favoritos: string[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY_FAVORITOS, JSON.stringify(favoritos));
+    localStorage.setItem(STORAGE_KEYS.FAVORITOS, JSON.stringify(favoritos));
   } catch (e) {
     console.error('Erro ao salvar favoritos no localStorage', e);
   }

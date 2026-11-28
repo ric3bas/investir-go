@@ -194,22 +194,19 @@ public sealed class CotacaoAtualizacaoService
             cotacao.RegularMarketDayHigh != preco)
         {
             var dataMaxima = new DateTimeOffset(agora.Year, agora.Month, agora.Day, 11, 30, 0, agora.Offset);
-            if (agora > dataMaxima.AddMinutes(15))
+            var varMax = cotacao.RegularMarketOpen > 0
+                ? (cotacao.RegularMarketDayHigh - cotacao.RegularMarketOpen) / cotacao.RegularMarketOpen * 100m
+                : 0m;
+            lista.Add(new HistoricoCotacao
             {
-                var varMax = cotacao.RegularMarketOpen > 0
-                    ? (cotacao.RegularMarketDayHigh - cotacao.RegularMarketOpen) / cotacao.RegularMarketOpen * 100m
-                    : 0m;
-                lista.Add(new HistoricoCotacao
-                {
-                    AtivoId = ativo.Id,
-                    Ticker = ativo.Ticker.ToUpperInvariant(),
-                    DataHora = dataMaxima,
-                    Preco = Math.Round(cotacao.RegularMarketDayHigh, 2),
-                    Variacao = Math.Round(varMax, 4),
-                    Maxima = cotacao.RegularMarketDayHigh,
-                    TipoPonto = "INTRADAY"
-                });
-            }
+                AtivoId = ativo.Id,
+                Ticker = ativo.Ticker.ToUpperInvariant(),
+                DataHora = dataMaxima,
+                Preco = Math.Round(cotacao.RegularMarketDayHigh, 2),
+                Variacao = Math.Round(varMax, 4),
+                Maxima = cotacao.RegularMarketDayHigh,
+                TipoPonto = "INTRADAY"
+            });
         }
 
         if (cotacao.RegularMarketDayLow > 0 &&
@@ -217,22 +214,19 @@ public sealed class CotacaoAtualizacaoService
             cotacao.RegularMarketDayLow != preco)
         {
             var dataMinima = new DateTimeOffset(agora.Year, agora.Month, agora.Day, 14, 0, 0, agora.Offset);
-            if (agora > dataMinima.AddMinutes(15))
+            var varMin = cotacao.RegularMarketOpen > 0
+                ? (cotacao.RegularMarketDayLow - cotacao.RegularMarketOpen) / cotacao.RegularMarketOpen * 100m
+                : 0m;
+            lista.Add(new HistoricoCotacao
             {
-                var varMin = cotacao.RegularMarketOpen > 0
-                    ? (cotacao.RegularMarketDayLow - cotacao.RegularMarketOpen) / cotacao.RegularMarketOpen * 100m
-                    : 0m;
-                lista.Add(new HistoricoCotacao
-                {
-                    AtivoId = ativo.Id,
-                    Ticker = ativo.Ticker.ToUpperInvariant(),
-                    DataHora = dataMinima,
-                    Preco = Math.Round(cotacao.RegularMarketDayLow, 2),
-                    Variacao = Math.Round(varMin, 4),
-                    Minima = cotacao.RegularMarketDayLow,
-                    TipoPonto = "INTRADAY"
-                });
-            }
+                AtivoId = ativo.Id,
+                Ticker = ativo.Ticker.ToUpperInvariant(),
+                DataHora = dataMinima,
+                Preco = Math.Round(cotacao.RegularMarketDayLow, 2),
+                Variacao = Math.Round(varMin, 4),
+                Minima = cotacao.RegularMarketDayLow,
+                TipoPonto = "INTRADAY"
+            });
         }
 
         await _historicoRepository.SalvarPontosLoteAsync(lista, cancellationToken);

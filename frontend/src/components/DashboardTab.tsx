@@ -298,16 +298,16 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <span className="text-[10px] text-slate-500 block">Fluxo de caixa de dividendos e JCP</span>
           </div>
 
-          {/* Retorno Total Geral */}
+          {/* Valor Atual do Patrimônio */}
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 text-slate-400 text-xs">
-              <Briefcase className="w-3.5 h-3.5 text-teal-400" />
-              <span className="text-[11px] uppercase tracking-wider font-semibold">Retorno Total Geral</span>
+              <Wallet className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-[11px] uppercase tracking-wider font-semibold">Valor Atual do Patrimônio</span>
             </div>
-            <div className={`text-xl sm:text-2xl font-bold font-mono tabular-nums ${resumo.retornoTotalGeral >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {esconderValores ? '••••••••' : `${resumo.retornoTotalGeral >= 0 ? '+' : ''}${resumo.retornoTotalGeral.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
+            <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-400 tabular-nums">
+              {formatarValor(resumo.saldoAtual)}
             </div>
-            <span className="text-[10px] text-slate-500 block">Oscilação de mercado + Proventos creditados</span>
+            <span className="text-[10px] text-slate-500 block">Posições valorizadas a preço de mercado</span>
           </div>
         </div>
       </div>

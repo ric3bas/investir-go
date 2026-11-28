@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { User, UserSession, LoginResponse, MfaSetupData, AuditLogItem } from '../types/auth';
+import { STORAGE_KEYS, API_CONFIG } from '../config/appConfig';
 
 // O token de acesso NUNCA é armazenado em localStorage, sessionStorage ou IndexedDB
 // Ele reside estritamente em memória volátil de JavaScript (fechamento de módulo)
@@ -33,8 +34,8 @@ export const getCsrfTokenFromCookie = (): string | null => {
 
 // Cliente Axios dedicado para requisições de autenticação e API protegida
 export const authClient = axios.create({
-  baseURL: (import.meta as any).env?.VITE_API_URL || '/api',
-  timeout: 10000,
+  baseURL: API_CONFIG.BASE_URL,
+  timeout: API_CONFIG.DEFAULT_TIMEOUT,
   withCredentials: true, // Essencial para envio e recebimento de cookies HttpOnly SameSite
 });
 
@@ -100,8 +101,8 @@ export const AuthService = {
     inMemoryAccessToken = null;
     inMemoryUser = null;
     refreshPromise = null;
-    localStorage.removeItem('investir_remember_me');
-    localStorage.removeItem('investir_user_email');
+    localStorage.removeItem(STORAGE_KEYS.REMEMBER_ME);
+    localStorage.removeItem(STORAGE_KEYS.USER_EMAIL);
     notifyAuthState(null);
   },
 
@@ -139,11 +140,11 @@ export const AuthService = {
       inMemoryAccessToken = data.accessToken;
       inMemoryUser = data.user;
       if (rememberMe) {
-        localStorage.setItem('investir_remember_me', 'true');
-        localStorage.setItem('investir_user_email', data.user.email);
+        localStorage.setItem(STORAGE_KEYS.REMEMBER_ME, 'true');
+        localStorage.setItem(STORAGE_KEYS.USER_EMAIL, data.user.email);
       } else {
-        localStorage.removeItem('investir_remember_me');
-        localStorage.removeItem('investir_user_email');
+        localStorage.removeItem(STORAGE_KEYS.REMEMBER_ME);
+        localStorage.removeItem(STORAGE_KEYS.USER_EMAIL);
       }
       notifyAuthState(data.user);
     }
@@ -198,7 +199,7 @@ export const AuthService = {
         inMemoryAccessToken = data.accessToken;
         inMemoryUser = data.user;
         if (data.user) {
-          localStorage.setItem('investir_user_email', data.user.email);
+          localStorage.setItem(STORAGE_KEYS.USER_EMAIL, data.user.email);
         }
         notifyAuthState(data.user);
         return data.accessToken;

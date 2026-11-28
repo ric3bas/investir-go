@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { STORAGE_KEYS } from '../config/appConfig';
 
 export type Theme = 'light' | 'dark';
 
@@ -8,8 +9,6 @@ interface ThemeContextValue {
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
 }
-
-const STORAGE_KEY = 'investirgo-theme';
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -29,7 +28,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
     try {
-      localStorage.setItem(STORAGE_KEY, theme);
+      localStorage.setItem(STORAGE_KEYS.THEME, theme);
     } catch {
       // O tema continua funcional mesmo quando o navegador bloqueia storage.
     }

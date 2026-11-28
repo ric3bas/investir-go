@@ -70,7 +70,9 @@ public sealed class HistoricoCotacaoServiceTests
             new Ativo { Id = 1, Ticker = "BBAS3", Nome = "Banco do Brasil S.A.", PrecoAtual = 14.12m, DividendYield = 9.85m }
         ]);
 
-        var jsonBrapi = """
+        var hoje = BrazilMarketClock.Now;
+        var dataCotacao = new DateTimeOffset(hoje.Year, hoje.Month, hoje.Day, 16, 50, 0, TimeSpan.FromHours(-3)).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+        var jsonBrapi = $$"""
         {
           "results": [
             {
@@ -80,7 +82,7 @@ public sealed class HistoricoCotacaoServiceTests
               "regularMarketDayHigh": 17.60,
               "regularMarketDayLow": 16.30,
               "regularMarketChangePercent": -3.15,
-              "regularMarketTime": "2026-11-27T16:50:00Z"
+              "regularMarketTime": "{{dataCotacao}}"
             }
           ]
         }
@@ -106,13 +108,75 @@ public sealed class HistoricoCotacaoServiceTests
         Assert.Equal(1, resultado.Atualizados);
 
         // Verifica que foram gravados pontos intradiários e diários na base de dados
-        var hoje = BrazilMarketClock.Now;
         var inicio = new DateTimeOffset(hoje.Date, hoje.Offset);
         var fim = inicio.AddDays(1);
 
         var pontosGravados = await historicoRepo.ObterPontosAsync("BBAS3", "INTRADAY", inicio, fim);
         Assert.True(pontosGravados.Count >= 2, "Deveria ter salvo pontos na base de dados após atualização.");
         Assert.Contains(pontosGravados, p => p.Preco == 16.90m);
+    }
+
+    [Fact]
+    public async Task ObterHistoricoAsync_1D_PadraoMercado_RetornaCurvaComPicoNaMaximaEVariacaoOficial()
+    {
+        var historicoRepo = new HistoricoCotacaoRepositoryFake();
+        var ativoRepo = new AtivoRepositoryFake(
+        [
+            new Ativo { Id = 1, Ticker = "BBAS3", Nome = "Banco do Brasil S.A.", PrecoAtual = 16.90m }
+        ]);
+
+        var hoje = BrazilMarketClock.Now;
+        var dataCotacao = new DateTimeOffset(hoje.Year, hoje.Month, hoje.Day, 16, 50, 0, TimeSpan.FromHours(-3)).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+        // Simula resposta oficial da Brapi para o ativo BBAS3
+        var jsonBrapi = $$"""
+        {
+          "results": [
+            {
+              "symbol": "BBAS3",
+              "regularMarketPrice": 16.90,
+              "regularMarketOpen": 17.45,
+              "regularMarketDayHigh": 18.60,
+              "regularMarketDayLow": 16.66,
+              "regularMarketPreviousClose": 16.54,
+              "regularMarketChange": 0.36,
+              "regularMarketChangePercent": 2.18,
+              "regularMarketTime": "{{dataCotacao}}"
+            }
+          ]
+        }
+        """;
+
+        using var httpClient = new HttpClient(new FakeHttpHandler(jsonBrapi))
+        {
+            BaseAddress = new Uri("https://brapi.dev/api/")
+        };
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["MarketData:BrapiKey"] = "test-key" })
+            .Build();
+
+        var marketData = new MarketDataService(httpClient, configuration, historicoRepo, ativoRepo);
+
+        var resultado = await marketData.ObterHistoricoAsync("BBAS3", "1D", "Banco do Brasil S.A.");
+
+        Assert.Equal("BBAS3", resultado.Ticker);
+        Assert.Equal(16.54m, resultado.PrecoInicial);
+        Assert.Equal(16.90m, resultado.PrecoFinal);
+        Assert.Equal(0.36m, resultado.VariacaoReais);
+        Assert.Equal(2.18m, resultado.VariacaoPercentual);
+        Assert.Equal(16.66m, resultado.Minima);
+        Assert.Equal(18.60m, resultado.Maxima);
+
+        // Verifica que o gráfico intradiário possui uma curva rica (mais de 8 amostras) e não apenas 2 pontos
+        var pontos = resultado.Pontos.ToList();
+        Assert.True(pontos.Count >= 8, $"Esperava ao menos 8 pontos na curva intradiária, mas obteve {pontos.Count}");
+        Assert.Equal("10:00", pontos[0].Data);
+        Assert.Equal(17.45m, pontos[0].Preco); // Abertura oficial
+        Assert.Equal(16.90m, pontos[^1].Preco); // Preço atual oficial
+
+        // Verifica que atinge a alta do dia (casa dos 18) e a mínima do dia
+        Assert.Contains(pontos, p => p.Preco == 18.60m);
+        Assert.Contains(pontos, p => p.Preco == 16.66m);
     }
 
     private sealed class AtivoRepositoryFake(IEnumerable<Ativo> ativos) : IAtivoRepository

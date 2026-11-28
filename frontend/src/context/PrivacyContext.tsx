@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { STORAGE_KEYS } from '../config/appConfig';
 
 interface PrivacyContextType {
   esconderValores: boolean;
@@ -20,7 +21,7 @@ const PrivacyContext = createContext<PrivacyContextType | undefined>(undefined);
 export const PrivacyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [esconderValores, setEsconderValores] = useState<boolean>(() => {
     try {
-      const salvo = localStorage.getItem('investirgo_esconder_valores');
+      const salvo = localStorage.getItem(STORAGE_KEYS.PRIVACY);
       return salvo === 'true';
     } catch {
       return false;
@@ -31,7 +32,7 @@ export const PrivacyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setEsconderValores((prev) => {
       const novo = !prev;
       try {
-        localStorage.setItem('investirgo_esconder_valores', String(novo));
+        localStorage.setItem(STORAGE_KEYS.PRIVACY, String(novo));
       } catch {}
       return novo;
     });

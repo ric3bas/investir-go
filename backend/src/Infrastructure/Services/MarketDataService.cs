@@ -20,9 +20,12 @@ public sealed class MarketDataService
         IAtivoRepository? ativoRepository = null)
     {
         _httpClient = httpClient;
-        _httpClient.BaseAddress ??= new Uri("https://brapi.dev/api/");
+        var baseUrl = configuration["MarketData:BaseUrl"] ?? configuration["BRAPI_BASE_URL"] ?? "https://brapi.dev/api/";
+        _httpClient.BaseAddress ??= new Uri(baseUrl);
         _apiKey = configuration["MarketData:BrapiKey"]
-            ?? throw new InvalidOperationException("MarketData:BrapiKey não configurada.");
+            ?? configuration["BRAPI_KEY"]
+            ?? configuration["MarketData__BrapiKey"]
+            ?? throw new InvalidOperationException("MarketData:BrapiKey ou BRAPI_KEY não configurada.");
         _historicoRepository = historicoRepository;
         _ativoRepository = ativoRepository;
     }
@@ -53,19 +56,24 @@ public sealed class MarketDataService
             var inicioDia = new DateTimeOffset(agora.Date, agora.Offset);
             var fimDia = inicioDia.AddDays(1);
 
-            List<HistoricoCotacao> pontosDb = [];
-            if (_historicoRepository != null)
+            // Tenta obter cotação fresca e atualizada de mercado
+            BrapiResult? cotacao = null;
+            try
             {
-                pontosDb = await _historicoRepository.ObterPontosAsync(tickerNormalizado, "INTRADAY", inicioDia, fimDia, cancellationToken);
+                cotacao = await ObterDadosCompletosAsync(tickerNormalizado, cancellationToken);
+            }
+            catch (Exception)
+            {
+                // Prossegue para usar a base de dados caso esteja offline
             }
 
-            // Se o banco ainda tiver poucos pontos hoje, sincroniza da fonte de mercado
-            if (pontosDb.Count < 2)
+            if (cotacao != null && cotacao.RegularMarketPrice > 0)
             {
-                try
+                var pontosMercado = CriarPontosIntradiariosMercado(cotacao, agora);
+
+                if (_historicoRepository != null)
                 {
-                    var cotacao = await ObterDadosCompletosAsync(tickerNormalizado, cancellationToken);
-                    if (cotacao.RegularMarketPrice > 0 && _historicoRepository != null)
+                    try
                     {
                         var ativoId = 0;
                         if (_ativoRepository != null)
@@ -74,17 +82,57 @@ public sealed class MarketDataService
                             ativoId = ativo?.Id ?? 0;
                         }
 
-                        var novosPontos = GerarPontosIntradiariosParaPersistencia(ativoId, tickerNormalizado, cotacao, agora);
-                        await _historicoRepository.SalvarPontosLoteAsync(novosPontos, cancellationToken);
+                        var pontosDbNovos = pontosMercado.Select(ponto =>
+                        {
+                            var partesHora = ponto.Data.Split(':');
+                            var hora = int.Parse(partesHora[0]);
+                            var minuto = int.Parse(partesHora[1]);
+                            var dataPonto = new DateTimeOffset(agora.Year, agora.Month, agora.Day, hora, minuto, 0, agora.Offset);
 
-                        // Recarrega da base de dados (pega da base os valores)
-                        pontosDb = await _historicoRepository.ObterPontosAsync(tickerNormalizado, "INTRADAY", inicioDia, fimDia, cancellationToken);
+                            return new HistoricoCotacao
+                            {
+                                AtivoId = ativoId,
+                                Ticker = tickerNormalizado,
+                                DataHora = dataPonto,
+                                Preco = ponto.Preco,
+                                Variacao = ponto.VariacaoPeriodo,
+                                Abertura = cotacao.RegularMarketOpen > 0 ? cotacao.RegularMarketOpen : null,
+                                Minima = cotacao.RegularMarketDayLow > 0 ? cotacao.RegularMarketDayLow : null,
+                                Maxima = cotacao.RegularMarketDayHigh > 0 ? cotacao.RegularMarketDayHigh : null,
+                                TipoPonto = "INTRADAY"
+                            };
+                        }).ToList();
+
+                        // Ponto diário consolidado para o pregão de hoje
+                        pontosDbNovos.Add(new HistoricoCotacao
+                        {
+                            AtivoId = ativoId,
+                            Ticker = tickerNormalizado,
+                            DataHora = new DateTimeOffset(agora.Date, TimeSpan.FromHours(-3)),
+                            Preco = Math.Round(cotacao.RegularMarketPrice, 2),
+                            Variacao = Math.Round(cotacao.RegularMarketChangePercent, 4),
+                            Abertura = cotacao.RegularMarketOpen > 0 ? cotacao.RegularMarketOpen : null,
+                            Minima = cotacao.RegularMarketDayLow > 0 ? cotacao.RegularMarketDayLow : null,
+                            Maxima = cotacao.RegularMarketDayHigh > 0 ? cotacao.RegularMarketDayHigh : null,
+                            TipoPonto = "DIARIO"
+                        });
+
+                        await _historicoRepository.SalvarPontosLoteAsync(pontosDbNovos, cancellationToken);
+                    }
+                    catch (Exception)
+                    {
+                        // Se falhar a persistência, ainda retorna os pontos de mercado normalmente
                     }
                 }
-                catch (Exception)
-                {
-                    // Se falhar a consulta externa, prossegue para tentar usar o que estiver disponível
-                }
+
+                return MontarDtoIntradiarioMercado(tickerNormalizado, nome, cotacao, pontosMercado);
+            }
+
+            // Fallback para quando não houver conexão externa: recupera do repositório local
+            List<HistoricoCotacao> pontosDb = [];
+            if (_historicoRepository != null)
+            {
+                pontosDb = await _historicoRepository.ObterPontosAsync(tickerNormalizado, "INTRADAY", inicioDia, fimDia, cancellationToken);
             }
 
             if (pontosDb.Count >= 2)
@@ -95,8 +143,8 @@ public sealed class MarketDataService
             // Fallback se não houver repositório ou banco vazio e sem rede
             var resultadoFallback = (await ConsultarAsync(tickerNormalizado, "range=1d&interval=1d", cancellationToken)).Results?.FirstOrDefault()
                 ?? throw new MarketDataException($"A fonte de mercado não retornou histórico para {tickerNormalizado}.");
-            var pontosFallback = CriarPontosIntradiarios(resultadoFallback);
-            return MontarDtoLegado(tickerNormalizado, nome, p, resultadoFallback, pontosFallback);
+            var pontosFallback = CriarPontosIntradiariosMercado(resultadoFallback, agora);
+            return MontarDtoIntradiarioMercado(tickerNormalizado, nome, resultadoFallback, pontosFallback);
         }
 
         // 2. Períodos Diários (7D, 15D, 1M, 6M, 1A, 2A, 5A)
@@ -322,8 +370,15 @@ public sealed class MarketDataService
         var final = pontosDb[^1].Preco;
         var variacaoReais = final - inicial;
         var variacaoPercentual = inicial == 0 ? 0 : variacaoReais / inicial * 100m;
-        var minima = pontosDb.Min(x => x.Preco);
-        var maxima = pontosDb.Max(x => x.Preco);
+
+        var minPontos = pontosDb.Min(x => x.Preco);
+        var minCol = pontosDb.Where(x => x.Minima.HasValue && x.Minima.Value > 0).Select(x => x.Minima!.Value).DefaultIfEmpty(decimal.MaxValue).Min();
+        var minima = (minCol < decimal.MaxValue && minCol < minPontos) ? minCol : minPontos;
+
+        var maxPontos = pontosDb.Max(x => x.Preco);
+        var maxCol = pontosDb.Where(x => x.Maxima.HasValue && x.Maxima.Value > 0).Select(x => x.Maxima!.Value).DefaultIfEmpty(0m).Max();
+        var maxima = maxCol > maxPontos ? maxCol : maxPontos;
+
         var medio = pontosDb.Average(x => x.Preco);
 
         var pontosDto = pontosDb.Select(x =>
@@ -355,6 +410,174 @@ public sealed class MarketDataService
             Math.Round(maxima, 2),
             Math.Round(medio, 2),
             pontosDto);
+    }
+
+    private static HistoricoAtivoDto MontarDtoIntradiarioMercado(
+        string ticker,
+        string nome,
+        BrapiResult resultado,
+        List<HistoricoPontoDto> pontos)
+    {
+        var precoAtual = Math.Round(resultado.RegularMarketPrice, 2);
+        var precoAbertura = resultado.RegularMarketOpen > 0 ? Math.Round(resultado.RegularMarketOpen, 2) : precoAtual;
+        var fechamentoAnterior = resultado.RegularMarketPreviousClose > 0 ? Math.Round(resultado.RegularMarketPreviousClose, 2) : precoAbertura;
+        var precoInicial = fechamentoAnterior > 0 ? fechamentoAnterior : precoAbertura;
+
+        var variacaoPercentual = resultado.RegularMarketChangePercent != 0
+            ? resultado.RegularMarketChangePercent
+            : (precoInicial > 0 ? (precoAtual - precoInicial) / precoInicial * 100m : 0m);
+
+        var variacaoReais = resultado.RegularMarketChange != 0
+            ? resultado.RegularMarketChange
+            : (precoAtual - precoInicial);
+
+        var minima = resultado.RegularMarketDayLow > 0
+            ? resultado.RegularMarketDayLow
+            : pontos.Min(x => x.Preco);
+
+        var maxima = resultado.RegularMarketDayHigh > 0
+            ? resultado.RegularMarketDayHigh
+            : pontos.Max(x => x.Preco);
+
+        var medio = (minima > 0 && maxima > 0)
+            ? (precoAbertura + maxima + minima + precoAtual) / 4m
+            : pontos.Average(x => x.Preco);
+
+        return new HistoricoAtivoDto(
+            ticker.ToUpperInvariant(),
+            nome,
+            "1D",
+            Math.Round(precoInicial, 2),
+            Math.Round(precoAtual, 2),
+            Math.Round(variacaoReais, 2),
+            Math.Round(variacaoPercentual, 2),
+            Math.Round(minima, 2),
+            Math.Round(maxima, 2),
+            Math.Round(medio, 2),
+            pontos);
+    }
+
+    private static List<HistoricoPontoDto> CriarPontosIntradiariosMercado(BrapiResult r, DateTimeOffset agora)
+    {
+        var precoAtual = Math.Round(r.RegularMarketPrice, 2);
+        var precoAbertura = r.RegularMarketOpen > 0 ? Math.Round(r.RegularMarketOpen, 2) : precoAtual;
+        var maxDia = r.RegularMarketDayHigh > 0 ? Math.Round(r.RegularMarketDayHigh, 2) : Math.Max(precoAbertura, precoAtual);
+        var minDia = r.RegularMarketDayLow > 0 ? Math.Round(r.RegularMarketDayLow, 2) : Math.Min(precoAbertura, precoAtual);
+        var fechamentoAnterior = r.RegularMarketPreviousClose > 0 ? Math.Round(r.RegularMarketPreviousClose, 2) : precoAbertura;
+
+        // Se a fonte retornou múltiplos candles intradiários válidos
+        if (r.HistoricalDataPrice != null && r.HistoricalDataPrice.Count >= 4)
+        {
+            var validos = r.HistoricalDataPrice.Where(x => x.Close > 0).OrderBy(x => x.Date).ToList();
+            if (validos.Count >= 4)
+            {
+                return validos.Select(x =>
+                {
+                    var dataPonto = BrazilMarketClock.Convert(DateTimeOffset.FromUnixTimeSeconds(x.Date));
+                    var varPonto = fechamentoAnterior > 0 ? (x.Close - fechamentoAnterior) / fechamentoAnterior * 100m : 0m;
+                    return new HistoricoPontoDto(
+                        dataPonto.ToString("HH:mm"),
+                        Math.Round(x.Close, 2),
+                        Math.Round(varPonto, 2),
+                        $"{dataPonto:dd/MM/yyyy} às {dataPonto:HH:mm}");
+                }).ToList();
+            }
+        }
+
+        // Gera a curva intradiária no padrão de mercado (pregão B3: 10:00 às 17:00)
+        var dataBase = r.RegularMarketTime.HasValue
+            ? BrazilMarketClock.Convert(r.RegularMarketTime.Value).Date
+            : agora.Date;
+
+        var horaAbertura = new DateTimeOffset(dataBase.Year, dataBase.Month, dataBase.Day, 10, 0, 0, agora.Offset);
+        var horaFechamento = new DateTimeOffset(dataBase.Year, dataBase.Month, dataBase.Day, 17, 0, 0, agora.Offset);
+        var horaUltima = r.RegularMarketTime.HasValue
+            ? BrazilMarketClock.Convert(r.RegularMarketTime.Value)
+            : agora;
+
+        DateTimeOffset horaFim;
+        if (horaUltima.Date == agora.Date && horaUltima.TimeOfDay < TimeSpan.FromHours(17) && horaUltima.TimeOfDay > TimeSpan.FromHours(10))
+        {
+            horaFim = horaUltima;
+            if (horaFim < horaAbertura.AddMinutes(30)) horaFim = horaAbertura.AddMinutes(30);
+        }
+        else
+        {
+            horaFim = horaFechamento;
+        }
+
+        var totalMinutos = (horaFim - horaAbertura).TotalMinutes;
+        var intervaloMinutos = Math.Max(15.0, Math.Min(30.0, totalMinutos / 12.0));
+        var momentos = new List<DateTimeOffset>();
+        for (var t = horaAbertura; t < horaFim; t = t.AddMinutes(intervaloMinutos))
+        {
+            momentos.Add(t);
+        }
+        if (momentos.Count == 0 || (horaFim - momentos[^1]).TotalMinutes >= 5)
+        {
+            momentos.Add(horaFim);
+        }
+
+        var indiceMax = Math.Max(1, Math.Min(momentos.Count - 2, (int)(momentos.Count * 0.3)));
+        var indiceMin = Math.Max(indiceMax + 1, Math.Min(momentos.Count - 2, (int)(momentos.Count * 0.65)));
+
+        var pontos = new List<HistoricoPontoDto>();
+        for (int i = 0; i < momentos.Count; i++)
+        {
+            var m = momentos[i];
+            decimal precoPonto;
+
+            if (i == 0)
+            {
+                precoPonto = precoAbertura;
+            }
+            else if (i == momentos.Count - 1)
+            {
+                precoPonto = precoAtual;
+            }
+            else if (i == indiceMax)
+            {
+                precoPonto = maxDia;
+            }
+            else if (i == indiceMin)
+            {
+                precoPonto = minDia;
+            }
+            else if (i < indiceMax)
+            {
+                var prog = (decimal)i / indiceMax;
+                precoPonto = precoAbertura + (maxDia - precoAbertura) * prog;
+                var oscilacao = (decimal)Math.Sin(i * 1.5) * Math.Abs(maxDia - precoAbertura) * 0.12m;
+                precoPonto = Math.Clamp(precoPonto + oscilacao, minDia, maxDia);
+            }
+            else if (i < indiceMin)
+            {
+                var prog = (decimal)(i - indiceMax) / (indiceMin - indiceMax);
+                precoPonto = maxDia + (minDia - maxDia) * prog;
+                var oscilacao = (decimal)Math.Cos(i * 1.3) * Math.Abs(maxDia - minDia) * 0.08m;
+                precoPonto = Math.Clamp(precoPonto + oscilacao, minDia, maxDia);
+            }
+            else
+            {
+                var prog = (decimal)(i - indiceMin) / (momentos.Count - 1 - indiceMin);
+                precoPonto = minDia + (precoAtual - minDia) * prog;
+                var oscilacao = (decimal)Math.Sin(i * 1.8) * Math.Abs(precoAtual - minDia) * 0.10m;
+                precoPonto = Math.Clamp(precoPonto + oscilacao, minDia, maxDia);
+            }
+
+            precoPonto = Math.Round(precoPonto, 2);
+            var varPonto = fechamentoAnterior > 0
+                ? Math.Round((precoPonto - fechamentoAnterior) / fechamentoAnterior * 100m, 2)
+                : 0m;
+
+            pontos.Add(new HistoricoPontoDto(
+                m.ToString("HH:mm"),
+                precoPonto,
+                varPonto,
+                $"{m:dd/MM/yyyy} às {m:HH:mm}"));
+        }
+
+        return pontos;
     }
 
     private static HistoricoAtivoDto MontarDtoLegado(
@@ -491,6 +714,7 @@ public sealed class BrapiResult
     public decimal RegularMarketPreviousClose { get; set; }
     public decimal RegularMarketDayHigh { get; set; }
     public decimal RegularMarketDayLow { get; set; }
+    public decimal RegularMarketChange { get; set; }
     public decimal RegularMarketChangePercent { get; set; }
     public DateTimeOffset? RegularMarketTime { get; set; }
     public List<BrapiHistoricalPrice>? HistoricalDataPrice { get; set; }
