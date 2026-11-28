@@ -119,8 +119,8 @@ export const Sidebar: React.FC<NavigationProps> = ({
           onClick={() => setActiveTab('dashboard')}
           className="flex items-center gap-3 cursor-pointer group"
         >
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 flex items-center justify-center shadow-[0_1px_0_0_rgba(255,255,255,0.25)_inset,0_4px_16px_rgba(16,185,129,0.3)] group-hover:scale-105 transition-transform">
-            <TrendingUp className="w-5 h-5 text-slate-950 stroke-[2.5]" />
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 flex items-center justify-center shadow-[0_1px_0_0_rgba(255,255,255,0.25)_inset,0_4px_16px_rgba(16,185,129,0.3)] group-hover:scale-105 transition-transform p-2">
+            <TrendingUp className="w-5 h-5 text-slate-950 stroke-[2]" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -383,44 +383,38 @@ export const TopHeader: React.FC<NavigationProps> = ({
           </div>
         </div>
 
-        {/* Lado Direito: Live B3 Status, Cotação Dólar Sempre Visível & Ações */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          <ThemeToggle className="shrink-0" />
-
-          {/* Cotação do Dólar Comercial Sempre Visível */}
+        {/* Lado Direito: Cotação Dólar Sempre Visível (à esquerda do tema), Tema, Privacidade & Ações */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Cotação do Dólar Comercial - Sempre Visível no Mobile e Desktop */}
           <div
-            className="hidden items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 font-mono text-xs shadow-sm transition xl:flex"
+            onClick={handleAtualizarDolar}
+            className="flex items-center gap-1 sm:gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06] px-2 py-1 sm:px-2.5 sm:py-1.5 font-mono text-xs shadow-sm transition cursor-pointer select-none"
+            title={`Dólar Comercial (USD/BRL): R$ ${dolar.cotacao.toFixed(2)} (${dolar.variacao >= 0 ? '+' : ''}${dolar.variacao.toFixed(2)}%) • Mín: R$ ${dolar.minima.toFixed(2)} | Máx: R$ ${dolar.maxima.toFixed(2)} • Atualizado às ${dolar.dataHora} (Clique para atualizar)`}
           >
-            <div className="w-5 h-5 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
+            <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-[10px] sm:text-xs shrink-0">
               $
             </div>
-            <div
-              className="flex items-center gap-1.5 cursor-help"
-              title={`Dólar Comercial (USD/BRL): R$ ${dolar.cotacao.toFixed(2)} (${dolar.variacao >= 0 ? '+' : ''}${dolar.variacao.toFixed(2)}%) • Mín: R$ ${dolar.minima.toFixed(2)} | Máx: R$ ${dolar.maxima.toFixed(2)} • Atualizado às ${dolar.dataHora}`}
-            >
-              <span className="font-extrabold text-white font-mono text-sm">
+            <div className="flex items-center gap-1">
+              <span className="font-extrabold text-white font-mono text-xs sm:text-sm">
                 {dolar.cotacao > 0 ? dolar.cotacao.toFixed(2) : '—'}
               </span>
               <span
-                className={`font-bold text-sm ${dolar.variacao >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                  }`}
+                className={`font-bold text-[10px] sm:text-xs ${
+                  dolar.variacao >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                }`}
               >
                 {dolar.variacao >= 0 ? '+' : ''}
                 {dolar.variacao.toFixed(1)}%
               </span>
             </div>
-            <button
-              onClick={handleAtualizarDolar}
-              className={`p-1 rounded-lg text-slate-500 hover:text-emerald-400 transition ${dolar.carregando || isRotating ? 'animate-spin' : ''}`}
-              title="Atualizar cotação do dólar"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
+            <RefreshCw className={`w-3 h-3 text-slate-500 hover:text-emerald-400 transition hidden sm:inline-block ${dolar.carregando || isRotating ? 'animate-spin text-emerald-400' : ''}`} />
           </div>
 
+          <ThemeToggle className="shrink-0" />
+
           {/* Live Market Badge */}
-          <div className="hidden items-center gap-2.5 rounded-xl border border-white/[0.04] bg-white/[0.02] px-4 py-2 font-mono text-sm text-slate-400 2xl:flex">
-            <Clock className="w-4 h-4 text-emerald-400" />
+          <div className="hidden items-center gap-2.5 rounded-xl border border-white/[0.04] bg-white/[0.02] px-3.5 py-1.5 font-mono text-xs text-slate-400 2xl:flex">
+            <Clock className="w-3.5 h-3.5 text-emerald-400" />
             <span>Pregão B3: 10h às 17h</span>
           </div>
 

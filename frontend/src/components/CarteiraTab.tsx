@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AtualizacaoCotacoes, PosicaoCarteira } from '../types';
-import { Plus, Minus, Coins, Search, LineChart, ArrowDownUp, Eye, EyeOff, RefreshCw, FileSpreadsheet, SlidersHorizontal, ArrowDownWideNarrow } from 'lucide-react';
+import { Plus, Minus, Coins, Search, LineChart, ArrowDownUp, Eye, EyeOff, RefreshCw, FileSpreadsheet, SlidersHorizontal, ArrowDownWideNarrow, Wallet } from 'lucide-react';
 import { usePrivacy } from '../context/PrivacyContext';
 import { formatarDinheiro } from '../utils/formatters';
 
@@ -73,17 +73,24 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
     <div className="space-y-6 w-full max-w-full min-w-0 overflow-hidden">
 
       {/* Cabeçalho e ações da carteira */}
-      <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+      <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between pb-1">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">Custódia & Preço Médio</h2>
-            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              {filtered.length} ativos
-            </span>
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+            <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
+              <Wallet className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">Custódia & Preço Médio</h2>
+                <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  {filtered.length} ativos
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+                Controle de preço médio fiscal ponderado, cotações a mercado e fluxo de rendimentos.
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Controle de preço médio fiscal ponderado, cotações a mercado e fluxo de rendimentos.
-          </p>
         </div>
 
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center xl:justify-end" aria-label="Ações da carteira">
@@ -203,41 +210,59 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
       )}
 
       {/* Resumo da Tabela Filtrada */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold">Total Investido (Custo)</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold truncate">
+              Total Investido (Custo)
+            </span>
             <button
               onClick={toggleEsconderValores}
-              className="p-1 rounded text-slate-500 hover:text-slate-200 transition"
+              className="p-1 rounded text-slate-500 hover:text-slate-200 transition shrink-0"
               title={esconderValores ? 'Mostrar valores' : 'Ocultar valores'}
             >
               {esconderValores ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5" />}
             </button>
           </div>
-          <span className="font-bold text-slate-100 text-base sm:text-lg font-mono tabular-nums mt-1 block">
+          <span className="font-bold text-slate-100 text-sm sm:text-base lg:text-lg font-mono tabular-nums mt-1 block break-words">
             {formatarValor(totalInvestido)}
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold">Saldo Atual a Mercado</span>
-          <span className="font-bold text-slate-100 text-base sm:text-lg font-mono tabular-nums mt-1 block">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm min-w-0 overflow-hidden">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold truncate">
+            Saldo Atual a Mercado
+          </span>
+          <span className="font-bold text-slate-100 text-sm sm:text-base lg:text-lg font-mono tabular-nums mt-1 block break-words">
             {formatarValor(totalSaldoAtual)}
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold">Oscilação Patrimonial</span>
-          <span className={`font-bold text-base sm:text-lg font-mono tabular-nums mt-1 block ${totalVariacao >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {esconderValores ? '••••••••' : `${totalVariacao >= 0 ? '+' : ''}${totalVariacao.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
-            <span className="text-xs ml-1 font-semibold opacity-85">({totalRentabilidade.toFixed(2)}%)</span>
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm min-w-0 overflow-hidden">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold truncate">
+            Oscilação Patrimonial
           </span>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0 max-w-full">
+            <span className={`font-bold text-sm sm:text-base lg:text-lg font-mono tabular-nums min-w-0 break-words ${
+              totalVariacao >= 0 ? 'text-emerald-400' : 'text-rose-400'
+            }`}>
+              {esconderValores ? '••••••••' : `${totalVariacao >= 0 ? '+' : ''}${totalVariacao.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
+            </span>
+            {!esconderValores && (
+              <span className={`text-[11px] sm:text-xs font-mono font-bold shrink-0 ${
+                totalVariacao >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'
+              }`}>
+                ({totalRentabilidade >= 0 ? '+' : ''}{totalRentabilidade.toFixed(2)}%)
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold">Proventos Creditados</span>
-          <span className="font-bold text-amber-400 text-base sm:text-lg font-mono tabular-nums mt-1 block">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm min-w-0 overflow-hidden">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold truncate">
+            Proventos Creditados
+          </span>
+          <span className="font-bold text-amber-400 text-sm sm:text-base lg:text-lg font-mono tabular-nums mt-1 block break-words">
             {formatarValor(totalProventos)}
           </span>
         </div>

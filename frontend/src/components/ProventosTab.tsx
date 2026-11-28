@@ -60,12 +60,17 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-100">Área de Proventos & Rendimentos</h2>
-          <p className="text-xs text-slate-400">
-            Acompanhe o fluxo de renda passiva (Dividendos, Juros sobre Capital Próprio e Rendimentos de FIIs).
-          </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 via-emerald-500/10 to-teal-500/5 border border-amber-500/30 text-amber-300 shadow-[0_0_24px_-4px_rgba(245,158,11,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
+            <Coins className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">Área de Proventos & Rendimentos</h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              Acompanhe o fluxo de renda passiva (Dividendos, Juros sobre Capital Próprio e Rendimentos de FIIs).
+            </p>
+          </div>
         </div>
 
         <button

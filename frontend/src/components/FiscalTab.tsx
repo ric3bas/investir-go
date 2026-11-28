@@ -12,7 +12,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
-  Copy,
   ExternalLink,
   Info,
   Loader2,
@@ -76,20 +75,7 @@ export const FiscalTab: React.FC = () => {
   const [versao, setVersao] = useState(0);
   const [ativoAtualizando, setAtivoAtualizando] = useState<number | null>(null);
   const [explicativoAberto, setExplicativoAberto] = useState(false);
-  const [copiado, setCopiado] = useState(false);
   const { esconderValores } = usePrivacy();
-
-  const copiarDadosDarf = (dadosMes: ApuracaoFiscalMensal, codigo: string) => {
-    const texto = `DADOS PARA PAGAMENTO DE DARF:
-Código da Receita: ${codigo}
-Período de Apuração: 30/${String(dadosMes.mes).padStart(2, '0')}/${dadosMes.ano}
-Data de Vencimento: ${dataBrasileira(dadosMes.vencimentoEstimado)}
-Valor do Principal: R$ ${numero.format(dadosMes.darfEstimado)}
-Valor Total: R$ ${numero.format(dadosMes.darfEstimado)}`;
-    navigator.clipboard.writeText(texto);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2500);
-  };
 
   useEffect(() => {
     let ativo = true;
@@ -146,15 +132,20 @@ Valor Total: R$ ${numero.format(dadosMes.darfEstimado)}`;
 
   return (
     <main className="mx-auto w-full max-w-[1500px] space-y-4 sm:space-y-5">
-      <header className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
-            <Scale className="h-4 w-4" /> Central fiscal do investidor
+      <header className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end pb-1">
+        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
+            <Scale className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
           </div>
-          <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">Apuração mensal & DARF</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">
-            Memória de cálculo construída com as compras e vendas da sua conta, separando operações comuns, day trade e FIIs.
-          </p>
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+              Central fiscal do investidor
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-snug">Apuração mensal & DARF</h2>
+            <p className="mt-1 max-w-3xl text-xs sm:text-sm leading-relaxed text-slate-400">
+              Memória de cálculo construída com as compras e vendas da sua conta, separando operações comuns, day trade e FIIs.
+            </p>
+          </div>
         </div>
         <div className="flex w-full items-center justify-between gap-1 rounded-xl border border-white/[0.08] bg-[#090e19] p-1 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] sm:w-auto sm:justify-start">
           <button type="button" onClick={() => setAno((valor) => valor - 1)} className="rounded-lg p-2 text-slate-400 transition hover:bg-white/[0.05] hover:text-white" aria-label="Ano anterior"><ChevronLeft className="h-4 w-4" /></button>
@@ -236,8 +227,6 @@ Valor Total: R$ ${numero.format(dadosMes.darfEstimado)}`;
             codigoDarf={apuracao.codigoDarf}
             moeda={moeda}
             totalVendasComuns={totalVendasComuns}
-            copiado={copiado}
-            onCopiar={() => copiarDadosDarf(mes, apuracao.codigoDarf)}
             onFechar={() => setExplicativoAberto(false)}
           />
         )}
@@ -379,8 +368,6 @@ interface ExplicativoMesCardProps {
   codigoDarf: string;
   moeda: (valor: number) => string;
   totalVendasComuns: number;
-  copiado: boolean;
-  onCopiar: () => void;
   onFechar: () => void;
 }
 
@@ -389,8 +376,6 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
   codigoDarf,
   moeda,
   totalVendasComuns,
-  copiado,
-  onCopiar,
   onFechar,
 }) => {
   const estourouIsencao = mes.vendasAcoes > 20_000;
@@ -425,125 +410,125 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
       </div>
 
       {/* 1. Diagnóstico do Motivo */}
-      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5 space-y-3">
-        <h4 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+      <div className="rounded-2xl border border-white/[0.1] bg-white/[0.03] p-4 sm:p-5 space-y-3">
+        <h4 className="text-xs font-black uppercase tracking-wider text-slate-100 flex items-center gap-2">
           <span>1. Por que este resultado foi apurado?</span>
         </h4>
 
         {mes.darfDevido ? (
           estourouIsencao ? (
-            <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3.5 text-xs text-amber-200 leading-relaxed space-y-2">
-              <div className="flex items-center gap-2 font-bold text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
+            <div className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-4 text-xs sm:text-sm leading-relaxed space-y-2.5">
+              <div className="flex items-center gap-2 text-sm sm:text-base font-black text-amber-300">
+                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" />
                 <span>Limite de Isenção Ultrapassado (Vendas &gt; R$ 20.000,00)</span>
               </div>
-              <p>
+              <p className="text-slate-100">
                 Pela regra da Receita Federal (Lei nº 11.033/2004), investidores pessoa física só contam com isenção de IRPF se o total de vendas de ações no mês for de até R$ 20.000,00.
               </p>
-              <p>
-                Em <strong>{mes.competencia}</strong>, suas vendas de ações somaram <strong>{moeda(mes.vendasAcoes)}</strong>. Como esse valor excedeu o teto, a isenção foi cancelada e <strong>todo o lucro líquido realizado ({moeda(mes.baseTributavelComum)}) tornou-se tributável à alíquota de 15%</strong>.
+              <p className="text-slate-100">
+                Em <strong className="text-amber-300 font-extrabold">{mes.competencia}</strong>, suas vendas de ações somaram <strong className="text-amber-300 font-extrabold">{moeda(mes.vendasAcoes)}</strong>. Como esse valor excedeu o teto de R$ 20.000, a isenção foi cancelada e <strong className="text-amber-200 font-bold bg-amber-500/20 px-1 py-0.5 rounded">todo o lucro líquido realizado ({moeda(mes.baseTributavelComum)}) tornou-se tributável à alíquota de 15%</strong>.
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/10 p-3.5 text-xs text-cyan-200 leading-relaxed space-y-1">
-              <p className="font-bold text-cyan-300">Ganhos em FIIs ou Day Trade</p>
-              <p>
-                Houve ganho de capital em operações de Fundos Imobiliários ou Day Trade. Pela legislação, essas modalidades não possuem faixa de isenção e sofrem incidência de 20% sobre o lucro líquido.
+            <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/40 p-4 text-xs sm:text-sm leading-relaxed space-y-2">
+              <p className="text-sm sm:text-base font-black text-cyan-300">Ganhos em FIIs ou Day Trade</p>
+              <p className="text-slate-100">
+                Houve ganho de capital em operações de Fundos Imobiliários ou Day Trade. Pela legislação, essas modalidades <strong className="text-cyan-300 font-bold">não possuem faixa de isenção</strong> e sofrem incidência de <strong className="text-white font-extrabold">20%</strong> sobre o lucro líquido apurado.
               </p>
             </div>
           )
         ) : mes.acoesIsentas && mes.resultadoIsentoAcoes > 0 ? (
-          <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3.5 text-xs text-emerald-200 leading-relaxed space-y-1">
-            <div className="flex items-center gap-2 font-bold text-emerald-300">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-4 text-xs sm:text-sm leading-relaxed space-y-2">
+            <div className="flex items-center gap-2 text-sm sm:text-base font-black text-emerald-300">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
               <span>Ganhos 100% Isentos de Imposto de Renda</span>
             </div>
-            <p>
-              O total das suas vendas de ações no mês somou <strong>{moeda(mes.vendasAcoes)}</strong>, ficando rigorosamente abaixo do limite legal de R$ 20.000,00. Portanto, seu ganho líquido de <strong>{moeda(mes.resultadoIsentoAcoes)}</strong> é isento de qualquer retenção ou DARF.
+            <p className="text-slate-100">
+              O total das suas vendas de ações no mês somou <strong className="text-emerald-300 font-extrabold">{moeda(mes.vendasAcoes)}</strong>, ficando rigorosamente abaixo do limite legal de R$ 20.000,00. Portanto, seu ganho líquido de <strong className="text-emerald-300 font-extrabold">{moeda(mes.resultadoIsentoAcoes)}</strong> é isento de qualquer retenção ou DARF.
             </p>
           </div>
         ) : mes.resultadoAcoes + mes.resultadoFiis + mes.resultadoDayTrade < 0 ? (
-          <div className="rounded-xl border border-rose-400/20 bg-rose-500/10 p-3.5 text-xs text-rose-200 leading-relaxed space-y-1">
-            <div className="flex items-center gap-2 font-bold text-rose-300">
-              <ArrowDownRight className="h-4 w-4 shrink-0" />
+          <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs sm:text-sm leading-relaxed space-y-2">
+            <div className="flex items-center gap-2 text-sm sm:text-base font-black text-rose-300">
+              <ArrowDownRight className="h-5 w-5 shrink-0 text-rose-400" />
               <span>Operações com Prejuízo no Mês</span>
             </div>
-            <p>
-              Suas vendas no período resultaram em saldo negativo. Você não deve pagar nenhum imposto, e o prejuízo foi registrado na ficha de compensações para abater lucros tributáveis de meses futuros.
+            <p className="text-slate-100">
+              Suas vendas no período resultaram em saldo negativo. Você <strong className="text-white font-bold">não deve pagar nenhum imposto</strong>, e o prejuízo foi registrado na ficha de compensações para abater lucros tributáveis de meses futuros.
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-xs text-slate-400">
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5 text-xs text-slate-300">
             Nenhuma venda tributável ou evento gerador de imposto registrado para este mês.
           </div>
         )}
       </div>
 
       {/* 2. Memória de Cálculo Resumida */}
-      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5 space-y-3">
-        <h4 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+      <div className="rounded-2xl border border-white/[0.1] bg-white/[0.03] p-4 sm:p-5 space-y-3">
+        <h4 className="text-xs font-black uppercase tracking-wider text-slate-100 flex items-center gap-2">
           <span>2. Memória de cálculo passo a passo</span>
         </h4>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-white/[0.1] text-[11px] font-bold uppercase tracking-wider text-slate-200 bg-white/[0.04]">
                 <th className="py-2.5 px-3">Etapa / Descrição</th>
                 <th className="py-2.5 px-3 text-center">Regra / Alíquota</th>
                 <th className="py-2.5 px-3 text-right">Valor</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.04]">
+            <tbody className="divide-y divide-white/[0.05]">
               <tr>
-                <td className="py-2.5 px-3 text-slate-300">Volume Total de Vendas Comuns</td>
-                <td className="py-2.5 px-3 text-center text-slate-400">{estourouIsencao ? 'Teto R$ 20k estourado' : 'Dentro do limite'}</td>
-                <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-200">{moeda(totalVendasComuns)}</td>
+                <td className="py-2.5 px-3 text-slate-100 font-medium">Volume Total de Vendas Comuns</td>
+                <td className="py-2.5 px-3 text-center text-slate-300 font-medium">{estourouIsencao ? 'Teto R$ 20k estourado' : 'Dentro do limite'}</td>
+                <td className="py-2.5 px-3 text-right font-mono font-bold text-white">{moeda(totalVendasComuns)}</td>
               </tr>
               {mes.baseTributavelComum > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-300">Lucro Tributável Ações (Swing Trade)</td>
-                  <td className="py-2.5 px-3 text-center text-slate-400">15%</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-emerald-400">{moeda(mes.baseTributavelComum)}</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro Tributável Ações (Swing Trade)</td>
+                  <td className="py-2.5 px-3 text-center text-slate-300 font-medium">15%</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-300">{moeda(mes.baseTributavelComum)}</td>
                 </tr>
               )}
               {mes.baseTributavelFiis > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-300">Lucro Tributável FII / Fiagro</td>
-                  <td className="py-2.5 px-3 text-center text-slate-400">20%</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-cyan-400">{moeda(mes.baseTributavelFiis)}</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro Tributável FII / Fiagro</td>
+                  <td className="py-2.5 px-3 text-center text-slate-300 font-medium">20%</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-cyan-300">{moeda(mes.baseTributavelFiis)}</td>
                 </tr>
               )}
               {mes.baseTributavelDayTrade > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-300">Lucro Tributável Day Trade</td>
-                  <td className="py-2.5 px-3 text-center text-slate-400">20%</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-purple-400">{moeda(mes.baseTributavelDayTrade)}</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro Tributável Day Trade</td>
+                  <td className="py-2.5 px-3 text-center text-slate-300 font-medium">20%</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-purple-300">{moeda(mes.baseTributavelDayTrade)}</td>
                 </tr>
               )}
               <tr>
-                <td className="py-2.5 px-3 text-slate-300 font-semibold">Imposto Bruto Calculado</td>
-                <td className="py-2.5 px-3 text-center text-slate-400 font-mono">15% a 20%</td>
-                <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-100">{moeda(mes.impostoBruto)}</td>
+                <td className="py-2.5 px-3 text-slate-100 font-semibold">Imposto Bruto Calculado</td>
+                <td className="py-2.5 px-3 text-center text-slate-300 font-mono">15% a 20%</td>
+                <td className="py-2.5 px-3 text-right font-mono font-bold text-white">{moeda(mes.impostoBruto)}</td>
               </tr>
               {mes.irrfCompensado > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-300">IRRF Retido na Fonte (Dedo-Duro)</td>
-                  <td className="py-2.5 px-3 text-center text-emerald-400">Abatimento</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-emerald-400">− {moeda(mes.irrfCompensado)}</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">IRRF Retido na Fonte (Dedo-Duro)</td>
+                  <td className="py-2.5 px-3 text-center text-emerald-300 font-medium">Abatimento</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-300">− {moeda(mes.irrfCompensado)}</td>
                 </tr>
               )}
               {mes.saldoMesesAnteriores > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-300">Saldo Pendente Acumulado (&lt; R$ 10)</td>
-                  <td className="py-2.5 px-3 text-center text-cyan-400">Adição</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-cyan-400">+ {moeda(mes.saldoMesesAnteriores)}</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Saldo Pendente Acumulado (&lt; R$ 10)</td>
+                  <td className="py-2.5 px-3 text-center text-cyan-300 font-medium">Adição</td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-cyan-300">+ {moeda(mes.saldoMesesAnteriores)}</td>
                 </tr>
               )}
-              <tr className="bg-white/[0.03] font-bold">
-                <td className="py-3 px-3 text-white">Total Final para DARF</td>
-                <td className="py-3 px-3 text-center text-slate-400">{mes.darfDevido ? 'Guia Devida' : 'Sem DARF a pagar'}</td>
-                <td className={`py-3 px-3 text-right font-mono text-sm ${mes.darfDevido ? 'text-amber-300 font-black' : 'text-emerald-400'}`}>
+              <tr className="bg-white/[0.05] font-bold">
+                <td className="py-3 px-3 text-white text-sm">Total Final para DARF</td>
+                <td className="py-3 px-3 text-center text-slate-200">{mes.darfDevido ? 'Guia Devida' : 'Sem DARF a pagar'}</td>
+                <td className={`py-3 px-3 text-right font-mono text-base ${mes.darfDevido ? 'text-amber-300 font-black' : 'text-emerald-400'}`}>
                   {moeda(mes.darfEstimado)}
                 </td>
               </tr>
@@ -554,82 +539,75 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
 
       {/* 3. Regra de Separação de Prejuízos de FIIs */}
       {(mes.saldoPrejuizoFiis > 0 || mes.resultadoFiis < 0) && (
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-4 text-xs text-slate-300 leading-relaxed space-y-1.5">
-          <div className="flex items-center gap-2 font-bold text-slate-100">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+        <div className="rounded-xl border border-white/[0.1] bg-white/[0.03] p-4 text-xs sm:text-sm text-slate-200 leading-relaxed space-y-1.5">
+          <div className="flex items-center gap-2 font-bold text-white">
+            <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0" />
             <span>Por que prejuízo de FII não abate lucro de Ações?</span>
           </div>
-          <p className="text-slate-400">
-            Pela Instrução Normativa RFB nº 1.585/2015, perdas com Fundos Imobiliários <strong>não podem</strong> ser misturadas nem deduzidas de ganhos em Ações comuns devido às diferenças de alíquota e natureza fiscal (FII é 20%, ações é 15%). Seu saldo de <strong>{moeda(mes.saldoPrejuizoFiis)}</strong> fica preservado exclusivamente para abater futuros rendimentos de FIIs.
+          <p className="text-slate-200">
+            Pela Instrução Normativa RFB nº 1.585/2015, perdas com Fundos Imobiliários <strong className="text-white font-bold">não podem</strong> ser misturadas nem deduzidas de ganhos em Ações comuns devido às diferenças de alíquota e natureza fiscal (FII é 20%, ações é 15%). Seu saldo de <strong className="text-emerald-300 font-bold">{moeda(mes.saldoPrejuizoFiis)}</strong> fica preservado exclusivamente para abater futuros rendimentos de FIIs.
           </p>
         </div>
       )}
 
       {/* 4. Como Pagar o DARF */}
       {mes.darfDevido && (
-        <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.05] p-4 sm:p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 sm:p-5 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 shrink-0">
+              <ReceiptText className="h-5 w-5" />
+            </div>
             <div>
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                <ReceiptText className="h-4 w-4 text-emerald-400" />
-                <span>Como gerar e pagar esse DARF</span>
+              <h4 className="text-sm sm:text-base font-black text-white">
+                Como gerar e pagar esse DARF
               </h4>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-200 mt-0.5">
                 Utilize os dados oficiais abaixo para quitar no app do seu banco ou emitir guia com PIX.
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={onCopiar}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition shrink-0"
-            >
-              {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copiado ? 'Dados Copiados!' : 'Copiar Dados do DARF'}</span>
-            </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-xl border border-white/[0.07] bg-black/30 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Código Receita</span>
-              <span className="font-mono text-sm font-bold text-white">{codigoDarf}</span>
+            <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Código Receita</span>
+              <span className="font-mono text-base font-black text-white">{codigoDarf}</span>
             </div>
-            <div className="rounded-xl border border-white/[0.07] bg-black/30 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Período Apuração</span>
-              <span className="font-mono text-sm font-bold text-slate-200">30/{String(mes.mes).padStart(2, '0')}/{mes.ano}</span>
+            <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Período Apuração</span>
+              <span className="font-mono text-sm font-bold text-white">30/{String(mes.mes).padStart(2, '0')}/{mes.ano}</span>
             </div>
-            <div className="rounded-xl border border-white/[0.07] bg-black/30 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Vencimento</span>
-              <span className="font-mono text-sm font-bold text-cyan-300">{dataBrasileira(mes.vencimentoEstimado)}</span>
+            <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Vencimento</span>
+              <span className="font-mono text-sm font-extrabold text-cyan-300">{dataBrasileira(mes.vencimentoEstimado)}</span>
             </div>
-            <div className="rounded-xl border border-white/[0.07] bg-black/30 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Valor Principal</span>
-              <span className="font-mono text-sm font-bold text-amber-300">{moeda(mes.darfEstimado)}</span>
+            <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Valor Principal</span>
+              <span className="font-mono text-base font-black text-amber-300">{moeda(mes.darfEstimado)}</span>
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3 pt-2 text-xs">
-            <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 space-y-1">
-              <strong className="text-slate-200 block">Opção 1: App do seu Banco (Sem código de barras)</strong>
-              <p className="text-slate-400 text-[11px] leading-relaxed">
-                Acesse seu banco, vá em <em>Pagamentos &gt; Impostos / Tributos &gt; DARF Comum</em> e digite o código <strong>6015</strong>, período, vencimento e valor. O comprovante já quita o imposto.
+            <div className="rounded-xl border border-white/[0.08] bg-slate-900/60 p-3.5 space-y-1">
+              <strong className="text-white font-bold block text-sm">Opção 1: App do seu Banco (Sem código de barras)</strong>
+              <p className="text-slate-200 text-xs leading-relaxed">
+                Acesse seu banco, vá em <em>Pagamentos &gt; Impostos / Tributos &gt; DARF Comum</em> e digite o código <strong className="text-emerald-300 font-bold">6015</strong>, período, vencimento e valor. O comprovante já quita o imposto.
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 space-y-1">
+            <div className="rounded-xl border border-white/[0.08] bg-slate-900/60 p-3.5 space-y-1">
               <div className="flex items-center justify-between">
-                <strong className="text-slate-200">Opção 2: SicalcWeb (Boleto ou PIX)</strong>
+                <strong className="text-white font-bold text-sm">Opção 2: SicalcWeb (Boleto ou PIX)</strong>
                 <a
                   href="https://sicalc.receita.fazenda.gov.br"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold"
+                  className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300 font-bold"
                 >
                   <span>Abrir Sicalc</span>
-                  <ExternalLink className="h-3 w-3" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
-              <p className="text-slate-400 text-[11px] leading-relaxed">
-                Acesse o SicalcWeb com seu CPF, informe o código <strong>6015</strong> e emita a guia oficial em PDF com código de barras ou pague via QR Code PIX.
+              <p className="text-slate-200 text-xs leading-relaxed">
+                Acesse o SicalcWeb com seu CPF, informe o código <strong className="text-emerald-300 font-bold">6015</strong> e emita a guia oficial em PDF com código de barras ou pague via QR Code PIX.
               </p>
             </div>
           </div>

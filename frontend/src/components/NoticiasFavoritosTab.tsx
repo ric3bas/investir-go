@@ -8,6 +8,7 @@ import {
   Search,
   ExternalLink,
   Clock,
+  Calendar,
   TrendingUp,
   TrendingDown,
   CheckCircle2,
@@ -133,29 +134,29 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Header da Página */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-emerald-500 flex items-center justify-center text-slate-950">
-              <Newspaper className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 via-emerald-500/10 to-teal-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
+            <Newspaper className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
               Acompanhamento Diário & Notícias dos Favoritos
             </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              Mantenha-se informado sobre dividendos, fatos relevantes e oscilações dos seus ativos preferidos da B3.
+            </p>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Mantenha-se informado sobre dividendos, fatos relevantes e oscilações dos seus ativos preferidos da B3.
-          </p>
         </div>
 
         {/* Botão de Adicionar Mais Favoritos */}
         <button
           onClick={() => setSeletorAberto(!seletorAberto)}
-          className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition w-full md:w-auto"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-slate-600 transition shadow-sm w-full md:w-auto shrink-0 self-start md:self-center"
         >
           <Plus className="w-4 h-4 text-emerald-400" />
           <span>{seletorAberto ? 'Fechar Catálogo' : 'Gerenciar Favoritos'}</span>
-          <span className="ml-1 px-1.5 py-0.5 rounded-full bg-slate-900 text-amber-400 font-mono text-[10px] font-bold">
+          <span className="ml-1 px-2 py-0.5 rounded-full bg-slate-950 text-amber-400 font-mono text-[10px] font-bold border border-amber-500/20">
             {favoritos.length}
           </span>
         </button>
@@ -572,13 +573,13 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                       </div>
                     </div>
 
-                    {/* Metadata de Fonte e Tempo */}
-                    <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0">
-                      <span className="font-medium text-slate-400">{noticia.fonte}</span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1 whitespace-nowrap">
-                        <Clock className="w-3 h-3" />
-                        {noticia.dataPublicacao}
+                    {/* Metadata de Fonte e Data (Canto Superior Direito) */}
+                    <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
+                      <span className="font-semibold text-slate-300">{noticia.fonte}</span>
+                      <span className="text-slate-600">•</span>
+                      <span className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-slate-200 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-800 whitespace-nowrap shadow-sm">
+                        <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>{noticia.dataPublicacao}</span>
                       </span>
                     </div>
                   </div>
@@ -656,7 +657,10 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                     {modalNoticiaAberta.ticker}
                   </span>
                   <span className="text-xs text-slate-400">• {modalNoticiaAberta.categoria}</span>
-                  <span className="text-xs text-slate-500">• {modalNoticiaAberta.dataPublicacao}</span>
+                  <span className="text-xs text-slate-300 font-mono flex items-center gap-1">
+                    <Calendar className="w-3 h-3 text-emerald-400" />
+                    {modalNoticiaAberta.dataPublicacao}
+                  </span>
                 </div>
                 <button
                   onClick={() => setModalNoticiaAberta(null)}
@@ -669,7 +673,10 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
               <div className="flex sm:hidden items-center gap-2 text-xs text-slate-400 mb-2">
                 <span className="text-slate-400">{modalNoticiaAberta.categoria}</span>
                 <span>•</span>
-                <span className="text-slate-500">{modalNoticiaAberta.dataPublicacao}</span>
+                <span className="text-slate-300 font-mono flex items-center gap-1">
+                  <Calendar className="w-3 h-3 text-emerald-400" />
+                  {modalNoticiaAberta.dataPublicacao}
+                </span>
               </div>
 
               <h3 className="text-base sm:text-lg font-bold text-slate-100">{modalNoticiaAberta.titulo}</h3>

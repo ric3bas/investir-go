@@ -9,7 +9,6 @@ import {
   Trash2,
   ArrowUpRight,
   ArrowDownRight,
-  Search,
   Calendar,
   Layers,
   Eye,
@@ -33,7 +32,6 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
   onExcluirOperacao,
 }) => {
   const { esconderValores, toggleEsconderValores, formatarValor } = usePrivacy();
-  const [searchTerm, setSearchTerm] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<'TODOS' | 'COMPRA' | 'VENDA'>('TODOS');
   const [filtroAtivo, setFiltroAtivo] = useState<string>('TODOS');
   const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -66,12 +64,9 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
   if (!isOpen) return null;
 
   const filtered = operacoes.filter((op) => {
-    const matchSearch =
-      op.ticker.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      op.nomeAtivo.toLowerCase().includes(searchTerm.toLowerCase());
     const matchTipo = filtroTipo === 'TODOS' || op.tipoOperacao === filtroTipo;
     const matchAtivo = filtroAtivo === 'TODOS' || op.ticker.toUpperCase() === filtroAtivo.toUpperCase();
-    return matchSearch && matchTipo && matchAtivo;
+    return matchTipo && matchAtivo;
   });
 
   const totalOperado = filtered.reduce((acc, op) => acc + op.valorTotal, 0);
@@ -87,7 +82,7 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] flex justify-end bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           (e.target as HTMLElement).dataset.mousedown = "true";
@@ -105,20 +100,20 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
         className="bg-slate-900 sm:border-l sm:border-slate-800 w-full sm:max-w-4xl lg:max-w-5xl h-full shadow-2xl relative overflow-hidden flex flex-col animate-in slide-in-from-right duration-300"
       >
         {/* Barra Superior Mobile: Botão Voltar */}
-        <div className="flex sm:hidden items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/90 shrink-0">
+        <div className="flex sm:hidden items-center justify-between px-4 py-3.5 border-b border-slate-800 bg-[#070a12] text-white shrink-0 shadow-md">
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:text-emerald-300 py-1 px-2.5 -ml-2 rounded-xl active:bg-slate-800 transition"
+            className="flex items-center gap-1.5 text-sm font-bold text-emerald-400 hover:text-emerald-300 py-1.5 px-2.5 -ml-2 rounded-xl active:bg-white/10 transition"
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
             <span>Voltar</span>
           </button>
-          <span className="text-sm font-bold text-slate-100 truncate max-w-[180px]">
+          <span className="text-base font-extrabold text-white tracking-tight truncate max-w-[180px]">
             Lançamentos
           </span>
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold border border-slate-700 whitespace-nowrap shrink-0">
-            {operacoes.length} {operacoes.length === 1 ? 'reg.' : 'reg.'}
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200 font-mono font-bold border border-slate-700 whitespace-nowrap shrink-0">
+            {filtered.length} reg.
           </span>
         </div>
 
@@ -152,35 +147,15 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
           </button>
         </div>
 
-        {/* Barra de Controles (Busca, Filtros e Ação) */}
+        {/* Barra de Controles (Filtro Combo e Ações) */}
         <div className="p-3.5 sm:p-5 border-b border-slate-800/80 bg-slate-900/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 w-full sm:w-auto flex-wrap">
-            {/* Campo de Pesquisa */}
-            <div className="relative flex-1 w-full min-w-0 sm:min-w-[180px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Filtrar por ticker ou empresa..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-8 py-1.5 text-xs rounded-xl bg-slate-950 border border-slate-800 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
-              />
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-2 text-slate-500 hover:text-slate-300 text-xs"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-
-            {/* Filtro por Ativo */}
-            <div className="relative w-full sm:w-auto">
+            {/* Filtro por Ativo (Combo) */}
+            <div className="relative w-full sm:w-auto flex-1 sm:flex-none min-w-0 sm:min-w-[220px]">
               <select
                 value={filtroAtivo}
                 onChange={(e) => setFiltroAtivo(e.target.value)}
-                className="w-full sm:w-auto py-1.5 px-3 text-xs rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-none focus:border-emerald-500 font-mono font-semibold"
+                className="w-full py-2 px-3 text-xs rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-none focus:border-emerald-500 font-mono font-bold shadow-sm"
               >
                 <option value="TODOS">Todos os Ativos ({tickersDisponiveis.length})</option>
                 {tickersDisponiveis.map((item) => (
@@ -242,8 +217,85 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
           </div>
         </div>
 
-        {/* Tabela de Operações com Scroll */}
-        <div className="flex-1 overflow-y-auto overflow-x-auto min-h-[250px] p-0 w-full max-w-full">
+        {/* Visão Mobile: Lista de Cards Fixo na Tela (Sem scroll horizontal) */}
+        <div className="block sm:hidden flex-1 overflow-y-auto overflow-x-hidden divide-y divide-slate-800/60 text-xs w-full">
+          {filtered.length === 0 ? (
+            <div className="py-12 px-4 text-center text-slate-500">
+              <p className="text-sm">Nenhum lançamento encontrado com os filtros atuais.</p>
+              {(filtroAtivo !== 'TODOS' || filtroTipo !== 'TODOS') && (
+                <button
+                  onClick={() => {
+                    setFiltroAtivo('TODOS');
+                    setFiltroTipo('TODOS');
+                  }}
+                  className="mt-2 text-xs text-emerald-400 hover:underline"
+                >
+                  Limpar filtros
+                </button>
+              )}
+            </div>
+          ) : (
+            filtered.map((op) => {
+              const isCompra = op.tipoOperacao === 'COMPRA';
+              return (
+                <div key={op.id} className="p-3.5 space-y-2 bg-slate-900/60 hover:bg-slate-800/40 transition">
+                  {/* Linha 1: Ticker + Tipo + Data + Excluir */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-bold text-slate-100 px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-xs shrink-0">
+                        {op.ticker}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          isCompra
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                        }`}
+                      >
+                        {isCompra ? <ArrowDownRight className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
+                        {op.tipoOperacao}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[11px] font-mono text-slate-400">
+                        {formatarData(op.dataOperacao)}
+                      </span>
+                      <button
+                        title="Excluir operação"
+                        onClick={() => setDeleteId(op.id)}
+                        className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Linha 2: Nome da Empresa */}
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {op.nomeAtivo}
+                  </p>
+
+                  {/* Linha 3: Quantidade, Preço Unitário e Total */}
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-800/40 text-xs">
+                    <div className="text-slate-300 font-mono">
+                      <span>{op.quantidade.toLocaleString('pt-BR')} cotas</span>
+                      <span className="mx-1.5 text-slate-500">×</span>
+                      <span className="text-emerald-400 font-semibold">{formatarValor(op.precoUnitario)}</span>
+                    </div>
+
+                    <div className="text-right font-mono font-bold text-sm text-slate-100">
+                      {formatarValor(op.valorTotal)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Visão Desktop: Tabela de Operações com Scroll */}
+        <div className="hidden sm:block flex-1 overflow-y-auto overflow-x-auto min-h-[250px] p-0 w-full max-w-full">
           <table className="w-full min-w-[800px] text-left text-xs">
             <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold sticky top-0 z-10 backdrop-blur-sm">
               <tr>
@@ -262,15 +314,15 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-500">
                     <p className="text-sm">Nenhum lançamento encontrado com os filtros atuais.</p>
-                    {searchTerm && (
+                    {(filtroAtivo !== 'TODOS' || filtroTipo !== 'TODOS') && (
                       <button
                         onClick={() => {
-                          setSearchTerm('');
+                          setFiltroAtivo('TODOS');
                           setFiltroTipo('TODOS');
                         }}
                         className="mt-2 text-xs text-emerald-400 hover:underline"
                       >
-                        Limpar filtros de busca
+                        Limpar filtros
                       </button>
                     )}
                   </td>

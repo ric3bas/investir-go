@@ -207,8 +207,8 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
           />
 
           {/* Datas: Pagamento e Data Com */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Data de Pagamento
               </label>
@@ -216,12 +216,12 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
                 type="date"
                 value={dataPagamento}
                 onChange={(e) => setDataPagamento(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                className="w-full min-w-0 px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 required
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Data Com (Base)
               </label>
@@ -229,14 +229,14 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
                 type="date"
                 value={dataCom}
                 onChange={(e) => setDataCom(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                className="w-full min-w-0 px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
           </div>
 
           {/* Valor por Cota e Quantidade de Cotas */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Valor por Cota
               </label>
@@ -252,12 +252,12 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
                     setValorPorCota(e.target.value);
                     setValorTotalManual('');
                   }}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                  className="w-full min-w-0 pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Qtd de Cotas na Data Com
               </label>
@@ -271,7 +271,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
                   setQuantidadeCotas(e.target.value);
                   setValorTotalManual('');
                 }}
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+                className="w-full min-w-0 px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
               />
             </div>
           </div>

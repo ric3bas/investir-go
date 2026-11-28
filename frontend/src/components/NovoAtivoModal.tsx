@@ -159,13 +159,13 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">Tipo</label>
               <select
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value as TipoAtivo)}
-                className="w-full px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-teal-500"
+                className="w-full min-w-0 px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-teal-500"
               >
                 <option value="Acao">Ação</option>
                 <option value="FII">FII</option>
@@ -179,20 +179,20 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">Setor</label>
               <input
                 type="text"
                 placeholder="Ex: Motores Industriais"
                 value={setor}
                 onChange={(e) => setSetor(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-teal-500"
+                className="w-full min-w-0 px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-teal-500"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">Preço Atual (R$)</label>
               <input
                 type="number"
@@ -201,12 +201,12 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
                 placeholder="Ex: 52.40"
                 value={precoAtual}
                 onChange={(e) => setPrecoAtual(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-teal-500"
+                className="w-full min-w-0 px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-teal-500"
                 required
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">Dividend Yield (% a.a.)</label>
               <input
                 type="number"
@@ -215,7 +215,7 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
                 placeholder="Ex: 8.50"
                 value={dividendYield}
                 onChange={(e) => setDividendYield(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-teal-500"
+                className="w-full min-w-0 px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-teal-500"
               />
             </div>
           </div>

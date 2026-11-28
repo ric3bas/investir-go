@@ -217,12 +217,31 @@ CREATE INDEX IF NOT EXISTS idx_ativo_historico_ativo ON inv.ativo_historico_cota
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ativo_historico_unique ON inv.ativo_historico_cotacoes(ticker, tipo_ponto, data_hora);
 
 -- ----------------------------------------------------------------------------
--- 11. Limpeza do schema auth legado
+-- 11. Notícias e Fatos Relevantes de Mercado (inv.noticias)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.noticias (
+    id VARCHAR(64) PRIMARY KEY,
+    ticker VARCHAR(12) NOT NULL,
+    tickers_relacionados TEXT[] NULL,
+    titulo VARCHAR(255) NOT NULL,
+    resumo TEXT NOT NULL,
+    fonte VARCHAR(100) NOT NULL,
+    data_publicacao DATE NOT NULL,
+    categoria VARCHAR(50) NOT NULL,
+    sentimento VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_noticias_ticker_titulo ON inv.noticias(ticker, titulo);
+CREATE INDEX IF NOT EXISTS idx_noticias_data ON inv.noticias(data_publicacao DESC);
+
+-- ----------------------------------------------------------------------------
+-- 12. Limpeza do schema auth legado
 -- ----------------------------------------------------------------------------
 DROP SCHEMA IF EXISTS auth CASCADE;
 
 -- ----------------------------------------------------------------------------
--- 12. Seed: Top 30 Ativos da Bolsa B3 (15 Ações + 15 FIIs)
+-- 13. Seed: Top 30 Ativos da Bolsa B3 (15 Ações + 15 FIIs)
 -- ----------------------------------------------------------------------------
 INSERT INTO inv.ativos (ticker, nome, tipo, setor, preco_atual, variacao_dia, dividend_yield)
 VALUES

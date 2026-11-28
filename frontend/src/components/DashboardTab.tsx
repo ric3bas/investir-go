@@ -136,8 +136,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     const lineEndX = centerX + (radius + (isCompact ? 14 : 22)) * cosine;
     const lineEndY = centerY + (radius + (isCompact ? 14 : 22)) * sine;
 
-    const badgeWidth = isCompact ? 56 : 64;
-    const badgeHeight = isCompact ? 22 : 26;
+    const badgeWidth = isCompact ? 48 : 56;
+    const badgeHeight = isCompact ? 20 : 24;
     const bgFill = isDark ? '#0b111e' : '#ffffff';
     const textFill = isDark ? '#f8fafc' : '#0f172a';
     const borderColor = item.color || PALETTE[index % PALETTE.length];
@@ -170,9 +170,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           strokeWidth={1.5}
         />
 
-        {/* Ticker do Ativo */}
+        {/* Ticker do Ativo perfeitamente centralizado */}
         <text
-          x={badgeX - (isCompact ? 6 : 7)}
+          x={badgeX}
           y={badgeY + (isCompact ? 3.5 : 4)}
           textAnchor="middle"
           fill={textFill}
@@ -181,19 +181,6 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           fontWeight={800}
         >
           {item.name}
-        </text>
-
-        {/* Percentual colorido com a cor da fatia */}
-        <text
-          x={badgeX + (isCompact ? 14 : 17)}
-          y={badgeY + (isCompact ? 3.5 : 4)}
-          textAnchor="middle"
-          fill={borderColor}
-          className="font-mono font-bold"
-          fontSize={isCompact ? 9 : 10}
-          fontWeight={900}
-        >
-          {item.percentual >= 10 ? Math.round(item.percentual) : item.percentual.toFixed(0)}%
         </text>
       </g>
     );

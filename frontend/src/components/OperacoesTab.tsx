@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Operacao } from '../types';
-import { Plus, Trash2, ArrowUpRight, ArrowDownRight, Search, Calendar } from 'lucide-react';
+import { Plus, Trash2, ArrowUpRight, ArrowDownRight, Search, Calendar, ArrowDownUp } from 'lucide-react';
 
 interface OperacoesTabProps {
   operacoes: Operacao[];
@@ -38,12 +38,17 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Header e Ações */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-100">Registro de Compras e Vendas</h2>
-          <p className="text-xs text-slate-400">
-            Lançamentos históricos conforme sua planilha de controle.
-          </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
+            <ArrowDownUp className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">Registro de Compras e Vendas</h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              Lançamentos históricos conforme sua planilha de controle.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -104,8 +109,90 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
         </div>
       </div>
 
-      {/* Tabela de Operações (Estilo Planilha) */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm w-full max-w-full min-w-0">
+      {/* Visão Mobile: Lista de Cards Fixo na Tela (Sem scroll horizontal) */}
+      <div className="block sm:hidden divide-y divide-slate-800/60 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        {filtered.length === 0 ? (
+          <div className="py-8 px-4 text-center text-slate-500 text-xs">
+            Nenhuma operação encontrada com os filtros selecionados.
+          </div>
+        ) : (
+          filtered.map((op) => {
+            const isCompra = op.tipoOperacao === 'COMPRA';
+            const valorAgoraTotal = op.quantidade * op.precoAtual;
+            const diferencaValor = valorAgoraTotal - op.valorTotal;
+
+            return (
+              <div key={op.id} className="p-3.5 space-y-2.5 bg-slate-900/60 hover:bg-slate-800/40 transition text-xs">
+                {/* Linha 1: Ticker + Tipo + Data + Ações */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-bold text-slate-100 px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-xs shrink-0">
+                      {op.ticker}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                        isCompra
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                      }`}
+                    >
+                      {isCompra ? <ArrowDownRight className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
+                      {op.tipoOperacao}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] font-mono text-slate-400">
+                      {formatarData(op.dataOperacao)}
+                    </span>
+                    <button
+                      title="Excluir operação"
+                      onClick={() => {
+                        if (confirm(`Deseja realmente excluir a ${op.tipoOperacao} de ${op.quantidade} ${op.ticker}?`)) {
+                          onExcluirOperacao(op.id);
+                        }
+                      }}
+                      className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Linha 2: Nome da Empresa */}
+                <p className="text-[11px] text-slate-400 truncate">
+                  {op.nomeAtivo}
+                </p>
+
+                {/* Linha 3: Qtd x Preço e Totais */}
+                <div className="flex items-center justify-between pt-1 border-t border-slate-800/40">
+                  <div className="text-slate-300 font-mono">
+                    <span>{op.quantidade.toLocaleString('pt-BR')} cotas</span>
+                    <span className="mx-1 text-slate-500">×</span>
+                    <span className="text-emerald-400 font-semibold">
+                      {op.precoUnitario.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    </span>
+                  </div>
+
+                  <div className="text-right font-mono">
+                    <span className="font-bold text-slate-100 text-sm block">
+                      {op.valorTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    </span>
+                    {isCompra && (
+                      <span className={`text-[10px] block ${diferencaValor >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        {diferencaValor >= 0 ? '+' : ''}{diferencaValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tabela Desktop de Operações (Estilo Planilha) */}
+      <div className="hidden sm:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm w-full max-w-full min-w-0">
         <div className="overflow-x-auto w-full max-w-full">
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead className="bg-slate-950/70 border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold">

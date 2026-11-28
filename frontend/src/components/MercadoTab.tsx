@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Ativo } from '../types';
-import { TrendingUp, Plus, Edit2, Search, Check, Star, LineChart, Info } from 'lucide-react';
+import { TrendingUp, Plus, Edit2, Search, Check, Star, LineChart, Info, BarChart3 } from 'lucide-react';
 
 interface MercadoTabProps {
   ativos: Ativo[];
@@ -72,19 +72,24 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">
-              Top 30 Melhores Ativos da B3
-            </h2>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
-              15 Ações + 15 FIIs
-            </span>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-teal-500/10 to-emerald-500/5 border border-cyan-500/30 text-cyan-300 shadow-[0_0_24px_-4px_rgba(6,182,212,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
+            <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Clique em qualquer ativo para abrir o modal de análise com gráfico histórico de até 5 anos.
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
+                Top 30 Melhores Ativos da B3
+              </h2>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
+                15 Ações + 15 FIIs
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              Clique em qualquer ativo para abrir o modal de análise com gráfico histórico de até 5 anos.
+            </p>
+          </div>
         </div>
 
         <button

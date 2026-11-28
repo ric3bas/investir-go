@@ -257,8 +257,8 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
           />
 
           {/* Quantidade e Preço Unitário */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Quantidade
               </label>
@@ -271,13 +271,13 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                   onChange={(e) => {
                     setQuantidade(aplicarMascaraInteiro(e.target.value));
                   }}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full min-w-0 px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   required
                 />
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Preço Unitário
               </label>
@@ -291,7 +291,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                   onChange={(e) => {
                     setPrecoUnitario(aplicarMascaraDinheiro(e.target.value));
                   }}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full min-w-0 pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   required
                 />
               </div>
@@ -299,8 +299,8 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
           </div>
 
           {/* Data e Taxas */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Data da Operação
               </label>
@@ -308,12 +308,12 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                 type="date"
                 value={dataOperacao}
                 onChange={(e) => setDataOperacao(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full min-w-0 px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 required
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
                 Taxas / Emolumentos
               </label>
@@ -327,7 +327,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                   onChange={(e) => {
                     setTaxas(aplicarMascaraDinheiro(e.target.value));
                   }}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full min-w-0 pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
             </div>

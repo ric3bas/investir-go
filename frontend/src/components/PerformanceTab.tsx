@@ -162,30 +162,32 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Header com Seletor de Períodos e Filtro */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950">
-              <Award className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight">
-              Top 7 Maiores Altas & Baixas
-            </h2>
-            {onAtualizarPrecos && (
-              <button
-                onClick={onAtualizarPrecos}
-                disabled={carregandoPrecos}
-                aria-busy={carregandoPrecos}
-                className="rounded-xl p-2 text-slate-400 transition hover:bg-emerald-500/10 hover:text-emerald-400 disabled:cursor-wait disabled:opacity-70"
-                title="Atualizar cotações em tempo real"
-              >
-                <RefreshCw className={`h-5 w-5 ${carregandoPrecos ? 'animate-spin text-emerald-300' : ''}`} />
-              </button>
-            )}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
+        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
+            <Award className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Acompanhe em tempo real os 7 ativos que mais renderam e os 7 que menos performaram na bolsa brasileira (B3).
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
+                Top 7 Maiores Altas & Baixas
+              </h2>
+              {onAtualizarPrecos && (
+                <button
+                  onClick={onAtualizarPrecos}
+                  disabled={carregandoPrecos}
+                  aria-busy={carregandoPrecos}
+                  className="rounded-xl p-2 text-slate-400 transition hover:bg-emerald-500/10 hover:text-emerald-400 disabled:cursor-wait disabled:opacity-70"
+                  title="Atualizar cotações em tempo real"
+                >
+                  <RefreshCw className={`h-4 w-4 sm:h-5 sm:w-5 ${carregandoPrecos ? 'animate-spin text-emerald-300' : ''}`} />
+                </button>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              Acompanhe em tempo real os 7 ativos que mais renderam e os 7 que menos performaram na bolsa brasileira (B3).
+            </p>
+          </div>
         </div>
 
         {/* Controles de Período e Tipo */}
@@ -251,9 +253,9 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
       {/* SEÇÃO DE BUSCA & INCLUSÃO DE ATIVOS NA BASE */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 shadow-md shadow-emerald-500/20">
-              <Search className="w-4 h-4 stroke-[2.5]" />
+          <div className="flex items-center gap-3 sm:gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_20px_-3px_rgba(16,185,129,0.2),inset_0_1px_0_0_rgba(255,255,255,0.15)] shrink-0">
+              <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[1.8]" />
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-slate-100 flex items-center gap-2">
@@ -526,19 +528,23 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* COLUNA 1: TOP 7 QUE MAIS RENDERAM (MAIORES ALTAS) */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold">
-                <TrendingUp className="w-4 h-4" />
+          <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 flex items-center justify-center font-bold shadow-[0_0_16px_rgba(16,185,129,0.15)] shrink-0 mt-0.5">
+                <TrendingUp className="w-4.5 h-4.5 stroke-[2]" />
               </div>
-              <div>
-                <h3 className="font-extrabold text-base text-slate-100 flex items-center gap-2">
-                  <span>🚀 Top 7 Que Mais Renderam</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-extrabold text-base text-slate-100 tracking-tight leading-snug">
+                    Top 7 Maiores Altas
+                  </h3>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wide">
                     Altas
                   </span>
-                </h3>
-                <p className="text-xs text-slate-400">Maiores valorizações acumuladas no período de {periodo}</p>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                  Maiores valorizações acumuladas no período de {periodo}
+                </p>
               </div>
             </div>
           </div>
@@ -644,19 +650,23 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
 
         {/* COLUNA 2: TOP 7 QUE MENOS PERFORMARAM (MAIORES BAIXAS) */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center font-bold">
-                <TrendingDown className="w-4 h-4" />
+          <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 flex items-center justify-center font-bold shadow-[0_0_16px_rgba(244,63,94,0.15)] shrink-0 mt-0.5">
+                <TrendingDown className="w-4.5 h-4.5 stroke-[2]" />
               </div>
-              <div>
-                <h3 className="font-extrabold text-base text-slate-100 flex items-center gap-2">
-                  <span>🔻 Top 7 Menor Performance</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 font-bold border border-rose-500/20">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-extrabold text-base text-slate-100 tracking-tight leading-snug">
+                    Top 7 Maiores Baixas
+                  </h3>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 uppercase tracking-wide">
                     Baixas
                   </span>
-                </h3>
-                <p className="text-xs text-slate-400">Ativos com menor rendimento no período de {periodo}</p>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                  Menor rendimento no período de {periodo}
+                </p>
               </div>
             </div>
           </div>

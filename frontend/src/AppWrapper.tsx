@@ -195,14 +195,15 @@ export const AppWrapper: React.FC = () => {
   );
 
   return (
-    <AppLayout
+    <>
+      <AppLayout
         resumo={resumo}
         favoritosCount={favoritos.length}
         totalOperacoes={operacoes.length}
         onOpenNovaOperacao={() => handleOpenNovaOperacao()}
         onOpenNovoProvento={() => handleOpenNovoProvento()}
         onOpenLancamentos={() => setModalLancamentosOpen(true)}
-    >
+      >
         {loading && !resumo ? (
           <div>Carregando...</div>
         ) : (
@@ -216,8 +217,9 @@ export const AppWrapper: React.FC = () => {
             {currentRoute === 'admin' && <AdminPanelTab />}
           </>
         )}
-      
-      {/* Modais */}
+      </AppLayout>
+
+      {/* Modais renderizados no nível raiz para evitar corte por overflow ou sobreposição de headers no mobile */}
       <AtivoDetalhesModal isOpen={modalDetalhesOpen} onClose={() => setModalDetalhesOpen(false)} ativo={selectedAtivo} isFavorito={isFavorito(selectedAtivo?.ticker || '', favoritos)} onToggleFavorito={handleToggleFavorito} onOpenNovaOperacao={handleOpenNovaOperacao} onNavigateToNoticias={handleNavigateToNoticias} />
       <LancamentosModal isOpen={modalLancamentosOpen} onClose={() => setModalLancamentosOpen(false)} operacoes={operacoes} onOpenNovaOperacao={handleOpenNovaOperacao} onExcluirOperacao={handleExcluirOperacao} />
       <NovaOperacaoModal isOpen={modalOperacaoOpen} onClose={() => setModalOperacaoOpen(false)} ativos={ativos} posicoes={posicoes} defaultTicker={modalTicker} defaultTipo={modalTipoOperacao} onSubmit={handleCriarOperacao} />
@@ -229,6 +231,6 @@ export const AppWrapper: React.FC = () => {
       <ForgotPasswordModal />
       <UserProfileModal />
       <SecuritySettingsModal />
-    </AppLayout>
+    </>
   );
 };
