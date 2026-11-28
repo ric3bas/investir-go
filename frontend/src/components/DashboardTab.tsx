@@ -20,6 +20,7 @@ import {
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { PosicaoCarteira, ResumoCarteira } from '../types';
 import { usePrivacy } from '../context/PrivacyContext';
+import { useTheme } from '../context/ThemeContext';
 import { MercadoPainelCard } from './MercadoPainelCard';
 
 interface DashboardTabProps {
@@ -59,6 +60,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   onNavigateTab,
   onOpenNovaOperacao,
 }) => {
+  const { isDark } = useTheme();
   const { esconderValores, toggleEsconderValores, formatarValor } = usePrivacy();
 
   if (!resumo) {
@@ -122,74 +124,76 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     const cosine = Math.cos(angle);
     const sine = Math.sin(angle);
     const isCompact = centerX < 210;
-    const chartWidth = centerX * 2;
-    const chartHeight = centerY * 2;
-    const isVertical = Math.abs(sine) > Math.abs(cosine) * 0.85;
-    const side = isVertical
-      ? (sine < 0 ? 'top' : 'bottom')
-      : (cosine >= 0 ? 'right' : 'left');
 
-    const startX = centerX + (radius + 7) * cosine;
-    const startY = centerY + (radius + 7) * sine;
-    const radialExitX = centerX + (radius + 16) * cosine;
-    const radialExitY = centerY + (radius + 16) * sine;
+    // Distância radial do badge até o centro do gráfico
+    const labelRadius = isCompact ? radius + 26 : radius + 36;
+    const badgeX = centerX + labelRadius * cosine;
+    const badgeY = centerY + labelRadius * sine;
 
-    let points: string;
-    let textX: number;
-    let tickerY: number;
-    let textAnchor: 'start' | 'middle' | 'end';
+    // Linha reta limpa e discreta que sai da fatia até o badge
+    const lineStartX = centerX + (radius + 4) * cosine;
+    const lineStartY = centerY + (radius + 4) * sine;
+    const lineEndX = centerX + (radius + (isCompact ? 14 : 22)) * cosine;
+    const lineEndY = centerY + (radius + (isCompact ? 14 : 22)) * sine;
 
-    if (side === 'left' || side === 'right') {
-      const direction = side === 'right' ? 1 : -1;
-      const railX = centerX + direction * (radius + 21);
-      const estimatedLabelWidth = isCompact ? 58 : 88;
-      const horizontalRoom = centerX - radius;
-      const connectorLength = Math.max(28, Math.min(48, horizontalRoom - estimatedLabelWidth - 8));
-      const lineEndX = centerX + direction * (radius + connectorLength);
-      const labelY = Math.max(28, Math.min(chartHeight - 28, centerY + sine * (radius + 52)));
-
-      points = `${startX},${startY} ${radialExitX},${radialExitY} ${railX},${radialExitY} ${railX},${labelY} ${lineEndX},${labelY}`;
-      textX = lineEndX + direction * 7;
-      tickerY = labelY + 4;
-      textAnchor = side === 'right' ? 'start' : 'end';
-    } else {
-      const direction = side === 'bottom' ? 1 : -1;
-      const railY = centerY + direction * (radius + 21);
-      const lineEndY = centerY + direction * (radius + 48);
-      const horizontalPadding = isCompact ? 52 : 72;
-      const projectedX = centerX + cosine * (radius + 72);
-      const labelX = Math.max(horizontalPadding, Math.min(chartWidth - horizontalPadding, projectedX));
-
-      points = `${startX},${startY} ${radialExitX},${radialExitY} ${radialExitX},${railY} ${labelX},${railY} ${labelX},${lineEndY}`;
-      textX = labelX;
-      tickerY = lineEndY + (side === 'top' ? -9 : 19);
-      textAnchor = 'middle';
-    }
+    const badgeWidth = isCompact ? 56 : 64;
+    const badgeHeight = isCompact ? 22 : 26;
+    const bgFill = isDark ? '#0b111e' : '#ffffff';
+    const textFill = isDark ? '#f8fafc' : '#0f172a';
+    const borderColor = item.color || PALETTE[index % PALETTE.length];
 
     return (
       <g className="pointer-events-none">
         <title>{`${item.name} — ${item.nome}: ${item.percentual.toFixed(1)}%, ${formatarValor(item.value)}`}</title>
-        <polyline
-          points={points}
-          fill="none"
-          stroke={item.color}
-          strokeWidth={1.25}
-          strokeLinecap="butt"
-          strokeLinejoin="miter"
-          opacity={0.82}
-          shapeRendering="geometricPrecision"
+
+        {/* Linha reta direta em direção ao badge (sem zigue-zagues) */}
+        <line
+          x1={lineStartX}
+          y1={lineStartY}
+          x2={lineEndX}
+          y2={lineEndY}
+          stroke={borderColor}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          opacity={0.7}
         />
+
+        {/* Pill/Badge de alto contraste visível em qualquer tema (claro/escuro) */}
+        <rect
+          x={badgeX - badgeWidth / 2}
+          y={badgeY - badgeHeight / 2}
+          width={badgeWidth}
+          height={badgeHeight}
+          rx={badgeHeight / 2}
+          fill={bgFill}
+          stroke={borderColor}
+          strokeWidth={1.5}
+        />
+
+        {/* Ticker do Ativo */}
         <text
-          x={textX}
-          y={tickerY}
-          textAnchor={textAnchor}
-          fill="#f8fafc"
+          x={badgeX - (isCompact ? 6 : 7)}
+          y={badgeY + (isCompact ? 3.5 : 4)}
+          textAnchor="middle"
+          fill={textFill}
           className="font-mono font-bold"
-          fontSize={isCompact ? 11 : 14}
+          fontSize={isCompact ? 10 : 11}
           fontWeight={800}
-          letterSpacing={0.35}
         >
           {item.name}
+        </text>
+
+        {/* Percentual colorido com a cor da fatia */}
+        <text
+          x={badgeX + (isCompact ? 14 : 17)}
+          y={badgeY + (isCompact ? 3.5 : 4)}
+          textAnchor="middle"
+          fill={borderColor}
+          className="font-mono font-bold"
+          fontSize={isCompact ? 9 : 10}
+          fontWeight={900}
+        >
+          {item.percentual >= 10 ? Math.round(item.percentual) : item.percentual.toFixed(0)}%
         </text>
       </g>
     );

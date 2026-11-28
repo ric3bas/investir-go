@@ -24,7 +24,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const { currentRoute, navigate } = useRouter();
 
   return (
-    <div className="theme-shell app-canvas min-h-screen bg-[#05070d] text-slate-100 flex font-sans selection:bg-emerald-500/20 selection:text-emerald-300">
+    <div className="theme-shell app-canvas min-h-screen bg-[#05070d] text-slate-100 flex font-sans selection:bg-emerald-500/20 selection:text-emerald-300 w-full max-w-full overflow-x-hidden">
       <Sidebar
         activeTab={currentRoute}
         setActiveTab={navigate}
@@ -35,7 +35,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         onOpenNovoProvento={onOpenNovoProvento}
         onOpenLancamentos={onOpenLancamentos}
       />
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen w-full max-w-full overflow-x-hidden">
         <TopHeader
           activeTab={currentRoute}
           setActiveTab={navigate}
@@ -46,7 +46,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           onOpenNovoProvento={onOpenNovoProvento}
           onOpenLancamentos={onOpenLancamentos}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto min-w-0 overflow-x-hidden">
           {children}
         </main>
         <footer className="border-t border-white/[0.04] bg-[#070a12]/80 backdrop-blur py-5 text-center text-xs text-slate-500 font-mono">

@@ -451,7 +451,7 @@ export const TopHeader: React.FC<NavigationProps> = ({
           {/* Quick Favoritos */}
           <button
             onClick={() => setActiveTab('noticias')}
-            className={`flex items-center gap-1.5 rounded-xl border p-2.5 text-sm font-semibold transition lg:gap-2 lg:px-4 lg:py-2 ${activeTab === 'noticias'
+            className={`hidden md:flex items-center gap-1.5 rounded-xl border p-2.5 text-sm font-semibold transition lg:gap-2 lg:px-4 lg:py-2 ${activeTab === 'noticias'
                 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                 : 'bg-white/[0.02] hover:bg-white/[0.05] text-slate-300 border-white/[0.06]'
               }`}

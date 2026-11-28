@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { AuthService } from '../../services/authService';
 import { UserSession } from '../../types/auth';
-import { X, User, Laptop, Globe, Clock, ShieldCheck, LogOut, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
+import { X, ArrowLeft, User, Laptop, Globe, Clock, ShieldCheck, LogOut, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
 
 export const UserProfileModal: React.FC = () => {
   const { user, isProfileModalOpen, setProfileModalOpen, setSecurityModalOpen, logout, logoutAll } = useAuth();
@@ -47,14 +47,30 @@ export const UserProfileModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-title"
     >
-      <div className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[90vh] flex flex-col">
-        {/* Cabeçalho */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="relative w-full sm:max-w-xl h-full bg-white dark:bg-slate-900 shadow-2xl sm:border-l sm:border-slate-200 sm:dark:border-slate-800 overflow-y-auto flex flex-col animate-in slide-in-from-right duration-300">
+        {/* Barra Superior Mobile: Botão Voltar */}
+        <div className="flex sm:hidden items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+          <button
+            type="button"
+            onClick={() => setProfileModalOpen(false)}
+            className="flex items-center gap-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400 py-1 px-2.5 -ml-2 rounded-xl active:bg-slate-100 dark:active:bg-slate-800 transition"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <span>Voltar</span>
+          </button>
+          <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
+            Perfil e Sessões
+          </span>
+          <div className="w-12" />
+        </div>
+
+        {/* Cabeçalho Desktop */}
+        <div className="hidden sm:flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center space-x-2">
             <div className="p-2 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg text-emerald-600 dark:text-emerald-400">
               <User className="w-5 h-5" />

@@ -5,6 +5,7 @@ import { InvestirApi } from '../services/api';
 import { getInformacoesEmpresa } from '../utils/empresaData';
 import {
   X,
+  ArrowLeft,
   TrendingUp,
   TrendingDown,
   Star,
@@ -26,7 +27,9 @@ import {
   MapPin,
   FileText,
   Clock,
-  Sparkles
+  Sparkles,
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -61,12 +64,15 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
   const [periodo, setPeriodo] = useState<PeriodoHistorico>('1D');
   const [historico, setHistorico] = useState<HistoricoAtivo | null>(null);
   const [historicoErro, setHistoricoErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState<boolean>(false);
 
   // Abre sempre na aba de gráfico por padrão e período 1D
   useEffect(() => {
     if (isOpen) {
       setAbaAtiva('grafico');
       setPeriodo('1D');
+      setHistorico(null);
+      setHistoricoErro(null);
     }
   }, [isOpen, ativo?.ticker]);
 
@@ -95,13 +101,21 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
   useEffect(() => {
     if (!isOpen || !ativo) return;
     let ativoNaTela = true;
-    setHistorico(null);
+    setCarregando(true);
     setHistoricoErro(null);
     InvestirApi.getHistoricoAtivo(ativo.ticker, periodo)
-      .then((dados) => { if (ativoNaTela) setHistorico(dados); })
+      .then((dados) => {
+        if (ativoNaTela) {
+          setHistorico(dados);
+          setHistoricoErro(null);
+        }
+      })
       .catch((erro) => {
         if (!ativoNaTela) return;
         setHistoricoErro(erro?.response?.data?.detail || 'Não foi possível carregar o histórico real deste ativo.');
+      })
+      .finally(() => {
+        if (ativoNaTela) setCarregando(false);
       });
     return () => { ativoNaTela = false; };
   }, [isOpen, ativo?.ticker, periodo]);
@@ -119,33 +133,36 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
     );
   }, [ativo]);
 
+  const limparMensagemErro = (msg?: string | null): string => {
+    if (!msg) return 'Não foi possível carregar o histórico deste ativo no momento.';
+    if (
+      msg.includes('INVALID_RANGE') ||
+      msg.includes('não está disponível no seu plano') ||
+      msg.includes('upgrade') ||
+      msg.includes('excede o limite')
+    ) {
+      return 'O histórico solicitado excede o limite disponível na integração de mercado gratuita (máximo de até 3 meses). Selecione 1D, 7D, 15D ou 1M para acompanhar a evolução.';
+    }
+    if (msg.includes('INVALID_INTERVAL')) {
+      return 'O intervalo intradiário solicitado não está disponível no momento.';
+    }
+    if (msg.includes('Too Many Requests') || msg.includes('429')) {
+      return 'Muitas consultas simultâneas na fonte de cotações. Aguarde alguns segundos e tente novamente.';
+    }
+    // Remove trechos técnicos de erro e payloads JSON
+    const limpa = msg
+      .replace(/Fonte de mercado respondeu \d+ para [^:]*:\s*/gi, '')
+      .replace(/\{.*"message"\s*:\s*"([^"]+)".*\}/s, '$1')
+      .replace(/\{.*"detail"\s*:\s*"([^"]+)".*\}/s, '$1');
+    return limpa.replace(/[{}"]/g, '').trim() || 'Histórico temporariamente indisponível para este período.';
+  };
+
   if (!isOpen || !ativo || !infoEmpresa) return null;
 
-  if (!historico) {
-    return (
-      <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
-        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">{ativo.ticker}</p>
-              <h3 className="mt-2 text-lg font-bold text-slate-100">
-                {historicoErro ? 'Histórico indisponível' : 'Consultando mercado…'}
-              </h3>
-            </div>
-            <button onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="Fechar">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-slate-400">
-            {historicoErro || 'Carregando abertura, cotação e série histórica diretamente da fonte de mercado.'}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const isAlta = historico.variacaoPercentual >= 0;
+  const isAlta = (historico?.variacaoPercentual ?? ativo.variacaoDia) >= 0;
   const isFII = ativo.tipo === 'FII';
+  const varPercentual = historico ? historico.variacaoPercentual : ativo.variacaoDia;
+  const varReais = historico ? historico.variacaoReais : (ativo.precoAtual * (ativo.variacaoDia / 100));
 
   const periodoDescricao: Record<PeriodoHistorico, string> = {
     '1D': 'no dia de hoje',
@@ -161,14 +178,44 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm overflow-hidden animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col my-auto max-h-[92vh]"
+        className="bg-slate-900 sm:border-l sm:border-slate-800 w-full sm:max-w-3xl lg:max-w-4xl shadow-2xl overflow-hidden flex flex-col h-full animate-in slide-in-from-right duration-300"
       >
-        {/* Header Superior do Modal */}
-        <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/90 flex items-center justify-between gap-4 shrink-0">
+        {/* Barra Superior Mobile: Botão Voltar */}
+        <div className="flex sm:hidden items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/90 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:text-emerald-300 py-1 px-2.5 -ml-2 rounded-xl active:bg-slate-800 transition"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <span>Voltar</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold text-slate-100 font-mono">
+              {ativo.ticker}
+            </span>
+            <span className="text-xs font-bold text-emerald-400 font-mono">
+              {ativo.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            </span>
+          </div>
+          <button
+            onClick={() => onToggleFavorito(ativo.ticker)}
+            className={`p-1.5 rounded-lg border transition ${
+              isFavorito
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-slate-800 text-slate-400 border-slate-700'
+            }`}
+          >
+            <Star className={`w-4 h-4 ${isFavorito ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}`} />
+          </button>
+        </div>
+
+        {/* Header Superior Desktop do Modal */}
+        <div className="hidden sm:flex px-6 py-4 border-b border-slate-800 bg-slate-900/90 items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg font-mono shadow-inner ${
@@ -559,11 +606,11 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     <div className="flex items-baseline gap-2 font-mono">
                       <span className="text-2xl font-black">
                         {isAlta ? '+' : ''}
-                        {historico.variacaoPercentual.toFixed(2)}%
+                        {varPercentual.toFixed(2)}%
                       </span>
                       <span className="text-sm font-semibold opacity-90">
                         ({isAlta ? '+' : ''}
-                        {historico.variacaoReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})
+                        {varReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})
                       </span>
                     </div>
                   </div>
@@ -581,6 +628,12 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                   <Calendar className="w-4 h-4 text-emerald-400" />
                   <span className="font-semibold text-slate-300">Janela de Tempo:</span>
                   <span className="text-slate-500">Selecione até 5 anos com gráfico</span>
+                  {carregando && (
+                    <span className="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-mono border border-emerald-500/25">
+                      <Loader2 className="w-3 h-3 animate-spin text-emerald-400" />
+                      <span>Consultando mercado…</span>
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800 overflow-x-auto no-scrollbar">
@@ -589,6 +642,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     return (
                       <button
                         key={p.id}
+                        type="button"
                         onClick={() => setPeriodo(p.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 whitespace-nowrap ${
                           isActive
@@ -605,97 +659,152 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
 
               {/* Gráfico Interativo com Recharts */}
               <div className="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between mb-3 text-xs text-slate-400">
+                <div className="flex items-center justify-between mb-3 text-xs text-slate-400 flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <BarChart2 className="w-4 h-4 text-emerald-400" />
                     <span className="font-medium">
-                      Evolução do Preço da Cotação — Período de {periodo} ({historico.pontos.length} amostras)
+                      Evolução do Preço da Cotação — Período de {periodo} {historico ? `(${historico.pontos.length} amostras)` : ''}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] font-mono">
-                    <span className="text-slate-500">
-                      Início: <strong className="text-slate-300">{historico.precoInicial.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
-                    </span>
-                    <span className="text-slate-500">
-                      Final: <strong className="text-slate-300">{historico.precoFinal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
-                    </span>
+                  {historico && (
+                    <div className="flex items-center gap-3 text-[11px] font-mono">
+                      <span className="text-slate-500">
+                        Início: <strong className="text-slate-300">{historico.precoInicial.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+                      </span>
+                      <span className="text-slate-500">
+                        Final: <strong className="text-slate-300">{historico.precoFinal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {historicoErro ? (
+                  <div className="h-64 sm:h-72 w-full rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 flex flex-col justify-between">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <h5 className="text-sm font-bold text-amber-200">Período Indisponível</h5>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          {limparMensagemErro(historicoErro)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="pt-3 border-t border-amber-500/20 flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-slate-400">Ver período disponível:</span>
+                      <button
+                        type="button"
+                        onClick={() => { setHistoricoErro(null); setPeriodo('1D'); }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm"
+                      >
+                        Hoje (1D)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setHistoricoErro(null); setPeriodo('1M'); }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                      >
+                        1 Mês (1M)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setHistoricoErro(null); setPeriodo('7D'); }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                      >
+                        7 Dias (7D)
+                      </button>
+                    </div>
                   </div>
-                </div>
+                ) : !historico && carregando ? (
+                  <div className="h-64 sm:h-72 w-full rounded-xl bg-slate-900/40 border border-slate-800/60 flex flex-col items-center justify-center gap-3 text-slate-400">
+                    <Loader2 className="w-6 h-6 text-emerald-400 animate-spin" />
+                    <span className="text-xs font-mono text-slate-300">Consultando mercado para {ativo.ticker}…</span>
+                  </div>
+                ) : historico ? (
+                  <div className={`h-64 sm:h-72 w-full ${carregando ? 'opacity-40 transition-opacity' : 'opacity-100 transition-opacity'}`}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={historico.pontos} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="areaGradientVerde" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
+                            <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                          </linearGradient>
+                          <linearGradient id="areaGradientVermelho" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.4} />
+                            <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
+                          </linearGradient>
+                        </defs>
 
-                <div className="h-64 sm:h-72 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={historico.pontos} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="areaGradientVerde" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                          <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                        </linearGradient>
-                        <linearGradient id="areaGradientVermelho" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.4} />
-                          <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
-                        </linearGradient>
-                      </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
 
-                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
+                        <XAxis
+                          dataKey="data"
+                          stroke="#64748b"
+                          fontSize={11}
+                          tickLine={false}
+                          axisLine={{ stroke: '#334155' }}
+                          interval={historico.pontos.length > 20 ? 'preserveStartEnd' : 0}
+                        />
 
-                      <XAxis
-                        dataKey="data"
-                        stroke="#64748b"
-                        fontSize={11}
-                        tickLine={false}
-                        axisLine={{ stroke: '#334155' }}
-                      />
+                        <YAxis
+                          stroke="#64748b"
+                          fontSize={11}
+                          tickLine={false}
+                          axisLine={{ stroke: '#334155' }}
+                          domain={[
+                            (dataMin: number) => {
+                              const margem = Math.max(0.08, (dataMin * 0.012));
+                              return Number((dataMin - margem).toFixed(2));
+                            },
+                            (dataMax: number) => {
+                              const margem = Math.max(0.08, (dataMax * 0.012));
+                              return Number((dataMax + margem).toFixed(2));
+                            }
+                          ]}
+                          tickFormatter={(val) => `R$ ${Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        />
 
-                      <YAxis
-                        stroke="#64748b"
-                        fontSize={11}
-                        tickLine={false}
-                        axisLine={{ stroke: '#334155' }}
-                        domain={['dataMin - 1', 'dataMax + 1']}
-                        tickFormatter={(val) => `R$ ${val.toFixed(0)}`}
-                      />
-
-                      <Tooltip
-                        content={({ active, payload }) => {
-                          if (active && payload && payload.length) {
-                            const data = payload[0].payload;
-                            const varPonto = data.variacaoPeriodo;
-                            const isPontoAlta = varPonto >= 0;
-                            return (
-                              <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 shadow-xl text-xs space-y-1">
-                                <p className="text-slate-400 font-medium">{data.dataCompleta}</p>
-                                <div className="flex items-baseline gap-2">
-                                  <span className="text-slate-400">Preço:</span>
-                                  <span className="text-base font-extrabold text-slate-100 font-mono">
-                                    {data.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                                  </span>
+                        <Tooltip
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0].payload;
+                              const varPonto = data.variacaoPeriodo;
+                              const isPontoAlta = varPonto >= 0;
+                              return (
+                                <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 shadow-xl text-xs space-y-1">
+                                  <p className="text-slate-400 font-medium">{data.dataCompleta}</p>
+                                  <div className="flex items-baseline gap-2">
+                                    <span className="text-slate-400">Preço:</span>
+                                    <span className="text-base font-extrabold text-slate-100 font-mono">
+                                      {data.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1 font-mono">
+                                    <span className="text-slate-400">Var. acumulada:</span>
+                                    <span className={`font-bold ${isPontoAlta ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                      {isPontoAlta ? '+' : ''}
+                                      {varPonto.toFixed(2)}%
+                                    </span>
+                                  </div>
                                 </div>
-                                <div className="flex items-center gap-1 font-mono">
-                                  <span className="text-slate-400">Var. acumulada:</span>
-                                  <span className={`font-bold ${isPontoAlta ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                    {isPontoAlta ? '+' : ''}
-                                    {varPonto.toFixed(2)}%
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
+                              );
+                            }
+                            return null;
+                          }}
+                        />
 
-                      <Area
-                        type="monotone"
-                        dataKey="preco"
-                        stroke={isAlta ? '#10b981' : '#f43f5e'}
-                        strokeWidth={2.5}
-                        fill={isAlta ? 'url(#areaGradientVerde)' : 'url(#areaGradientVermelho)'}
-                        dot={historico.pontos.length <= 15 ? { r: 3, fill: isAlta ? '#10b981' : '#f43f5e' } : false}
-                        activeDot={{ r: 6, fill: isAlta ? '#10b981' : '#f43f5e', stroke: '#0f172a', strokeWidth: 2 }}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
+                        <Area
+                          type="monotone"
+                          dataKey="preco"
+                          stroke={isAlta ? '#10b981' : '#f43f5e'}
+                          strokeWidth={2.5}
+                          fill={isAlta ? 'url(#areaGradientVerde)' : 'url(#areaGradientVermelho)'}
+                          dot={historico.pontos.length <= 15 ? { r: 3, fill: isAlta ? '#10b981' : '#f43f5e' } : false}
+                          activeDot={{ r: 6, fill: isAlta ? '#10b981' : '#f43f5e', stroke: '#0f172a', strokeWidth: 2 }}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                ) : null}
               </div>
 
               {/* Cards com Estatísticas do Período */}
@@ -703,21 +812,21 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                 <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
                   <span className="text-[10px] uppercase font-semibold text-slate-400 block">Mínima do Período</span>
                   <span className="text-sm font-bold text-slate-200 font-mono mt-0.5 block">
-                    {historico.minima.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    {historico ? historico.minima.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : (carregando ? '…' : '-')}
                   </span>
                 </div>
 
                 <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
                   <span className="text-[10px] uppercase font-semibold text-slate-400 block">Máxima do Período</span>
                   <span className="text-sm font-bold text-slate-200 font-mono mt-0.5 block">
-                    {historico.maxima.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    {historico ? historico.maxima.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : (carregando ? '…' : '-')}
                   </span>
                 </div>
 
                 <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
                   <span className="text-[10px] uppercase font-semibold text-slate-400 block">Preço Médio Período</span>
                   <span className="text-sm font-bold text-slate-200 font-mono mt-0.5 block">
-                    {historico.precoMedio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    {historico ? historico.precoMedio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : (carregando ? '…' : '-')}
                   </span>
                 </div>
 

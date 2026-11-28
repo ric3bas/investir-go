@@ -70,7 +70,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
   const totalProventos = filtered.reduce((acc, p) => acc + p.totalProventosRecebidos, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 w-full max-w-full min-w-0 overflow-hidden">
 
       {/* Cabeçalho e ações da carteira */}
       <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
@@ -244,9 +244,9 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
       </div>
 
       {/* Tabela de Carteira Estilo Terminal */}
-      <div className="bg-[#090d18]/90 border border-white/[0.08] rounded-3xl overflow-hidden shadow-2xl backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+      <div className="bg-[#090d18]/90 border border-white/[0.08] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl backdrop-blur-xl w-full max-w-full min-w-0">
+        <div className="overflow-x-auto w-full max-w-full">
+          <table className="w-full min-w-[850px] text-left text-xs">
             <thead className="bg-[#0c1220] border-b border-white/[0.08] text-slate-400 uppercase tracking-wider font-mono text-[10px] font-bold">
               <tr>
                 <th className="py-3.5 px-4">Ativo</th>

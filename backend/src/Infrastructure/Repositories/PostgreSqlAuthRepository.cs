@@ -23,7 +23,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
                    email_verified AS EmailVerified, token_version AS TokenVersion, 
                    totp_enabled AS TotpEnabled, totp_secret_encrypted AS TotpSecretEncrypted, 
                    last_totp_step AS LastTotpStep, created_at AS CreatedAt, updated_at AS UpdatedAt
-            FROM auth.users
+            FROM inv.users
             WHERE id = @id";
         return await connection.QuerySingleOrDefaultAsync<User>(sql, new { id });
     }
@@ -37,7 +37,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
                    email_verified AS EmailVerified, token_version AS TokenVersion, 
                    totp_enabled AS TotpEnabled, totp_secret_encrypted AS TotpSecretEncrypted, 
                    last_totp_step AS LastTotpStep, created_at AS CreatedAt, updated_at AS UpdatedAt
-            FROM auth.users
+            FROM inv.users
             WHERE email_normalized = @emailNormalized";
         return await connection.QuerySingleOrDefaultAsync<User>(sql, new { emailNormalized });
     }
@@ -46,7 +46,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            INSERT INTO auth.users (id, nome, email, email_normalized, password_hash, role, is_active, email_verified, token_version, totp_enabled, totp_secret_encrypted, last_totp_step, created_at, updated_at)
+            INSERT INTO inv.users (id, nome, email, email_normalized, password_hash, role, is_active, email_verified, token_version, totp_enabled, totp_secret_encrypted, last_totp_step, created_at, updated_at)
             VALUES (@Id, @Nome, @Email, @EmailNormalized, @PasswordHash, @Role, @IsActive, @EmailVerified, @TokenVersion, @TotpEnabled, @TotpSecretEncrypted, @LastTotpStep, @CreatedAt, @UpdatedAt)
             RETURNING id";
         user.Id = await connection.ExecuteScalarAsync<Guid>(sql, user);
@@ -58,7 +58,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
         using var connection = _connectionFactory.CreateConnection();
         user.UpdatedAt = DateTime.UtcNow;
         const string sql = @"
-            UPDATE auth.users
+            UPDATE inv.users
             SET nome = @Nome,
                 email = @Email,
                 email_normalized = @EmailNormalized,
@@ -79,7 +79,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            UPDATE auth.users
+            UPDATE inv.users
             SET token_version = token_version + 1,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = @userId";
@@ -94,7 +94,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
                    password_hash AS PasswordHash, role, is_active AS IsActive, 
                    email_verified AS EmailVerified, token_version AS TokenVersion, 
                    totp_enabled AS TotpEnabled, created_at AS CreatedAt, updated_at AS UpdatedAt
-            FROM auth.users
+            FROM inv.users
             ORDER BY created_at DESC";
         return await connection.QueryAsync<User>(sql);
     }
@@ -103,7 +103,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            INSERT INTO auth.user_sessions (id, user_id, session_family_id, refresh_token_hash, previous_token_hash, previous_token_rotated_at, user_agent, ip_address, is_revoked, revoked_reason, expires_at, idle_expires_at, created_at, last_active_at)
+            INSERT INTO inv.user_sessions (id, user_id, session_family_id, refresh_token_hash, previous_token_hash, previous_token_rotated_at, user_agent, ip_address, is_revoked, revoked_reason, expires_at, idle_expires_at, created_at, last_active_at)
             VALUES (@Id, @UserId, @SessionFamilyId, @RefreshTokenHash, @PreviousTokenHash, @PreviousTokenRotatedAt, @UserAgent, @IpAddress, @IsRevoked, @RevokedReason, @ExpiresAt, @IdleExpiresAt, @CreatedAt, @LastActiveAt)
             RETURNING id";
         session.Id = await connection.ExecuteScalarAsync<Guid>(sql, session);
@@ -120,7 +120,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
                    ip_address AS IpAddress, is_revoked AS IsRevoked, revoked_reason AS RevokedReason, 
                    expires_at AS ExpiresAt, idle_expires_at AS IdleExpiresAt, 
                    created_at AS CreatedAt, last_active_at AS LastActiveAt
-            FROM auth.user_sessions
+            FROM inv.user_sessions
             WHERE refresh_token_hash = @refreshTokenHash";
         return await connection.QuerySingleOrDefaultAsync<UserSession>(sql, new { refreshTokenHash });
     }
@@ -135,7 +135,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
                    ip_address AS IpAddress, is_revoked AS IsRevoked, revoked_reason AS RevokedReason, 
                    expires_at AS ExpiresAt, idle_expires_at AS IdleExpiresAt, 
                    created_at AS CreatedAt, last_active_at AS LastActiveAt
-            FROM auth.user_sessions
+            FROM inv.user_sessions
             WHERE previous_token_hash = @previousTokenHash";
         return await connection.QuerySingleOrDefaultAsync<UserSession>(sql, new { previousTokenHash });
     }
@@ -150,7 +150,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
                    ip_address AS IpAddress, is_revoked AS IsRevoked, revoked_reason AS RevokedReason, 
                    expires_at AS ExpiresAt, idle_expires_at AS IdleExpiresAt, 
                    created_at AS CreatedAt, last_active_at AS LastActiveAt
-            FROM auth.user_sessions
+            FROM inv.user_sessions
             WHERE id = @sessionId";
         return await connection.QuerySingleOrDefaultAsync<UserSession>(sql, new { sessionId });
     }
@@ -159,7 +159,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            UPDATE auth.user_sessions
+            UPDATE inv.user_sessions
             SET previous_token_hash = @previousTokenHash,
                 previous_token_rotated_at = @rotatedAt,
                 refresh_token_hash = @newRefreshTokenHash,
@@ -173,7 +173,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            UPDATE auth.user_sessions
+            UPDATE inv.user_sessions
             SET is_revoked = TRUE,
                 revoked_reason = @reason
             WHERE id = @sessionId";
@@ -184,7 +184,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            UPDATE auth.user_sessions
+            UPDATE inv.user_sessions
             SET is_revoked = TRUE,
                 revoked_reason = @reason
             WHERE session_family_id = @familyId";
@@ -195,7 +195,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            UPDATE auth.user_sessions
+            UPDATE inv.user_sessions
             SET is_revoked = TRUE,
                 revoked_reason = @reason
             WHERE user_id = @userId AND is_revoked = FALSE";
@@ -212,7 +212,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
                    ip_address AS IpAddress, is_revoked AS IsRevoked, revoked_reason AS RevokedReason, 
                    expires_at AS ExpiresAt, idle_expires_at AS IdleExpiresAt, 
                    created_at AS CreatedAt, last_active_at AS LastActiveAt
-            FROM auth.user_sessions
+            FROM inv.user_sessions
             WHERE user_id = @userId AND is_revoked = FALSE AND expires_at > CURRENT_TIMESTAMP AND idle_expires_at > CURRENT_TIMESTAMP
             ORDER BY last_active_at DESC";
         return await connection.QueryAsync<UserSession>(sql, new { userId });
@@ -222,7 +222,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            INSERT INTO auth.user_tokens (id, user_id, token_type, token_hash, expires_at, consumed_at, created_at)
+            INSERT INTO inv.user_tokens (id, user_id, token_type, token_hash, expires_at, consumed_at, created_at)
             VALUES (@Id, @UserId, @TokenType, @TokenHash, @ExpiresAt, @ConsumedAt, @CreatedAt)";
         await connection.ExecuteAsync(sql, token);
     }
@@ -232,7 +232,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
         using var connection = _connectionFactory.CreateConnection();
         // Consumo atômico para impedir reaproveitamento de tokens de verificação e redefinição
         const string sql = @"
-            UPDATE auth.user_tokens
+            UPDATE inv.user_tokens
             SET consumed_at = CURRENT_TIMESTAMP
             WHERE token_type = @tokenType 
               AND token_hash = @tokenHash 
@@ -246,7 +246,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            INSERT INTO auth.mfa_recovery_codes (id, user_id, code_hash, is_used, created_at)
+            INSERT INTO inv.mfa_recovery_codes (id, user_id, code_hash, is_used, created_at)
             VALUES (@Id, @UserId, @CodeHash, FALSE, CURRENT_TIMESTAMP)";
 
         var entries = codeHashes.Select(h => new
@@ -263,7 +263,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            UPDATE auth.mfa_recovery_codes
+            UPDATE inv.mfa_recovery_codes
             SET is_used = TRUE,
                 used_at = CURRENT_TIMESTAMP
             WHERE user_id = @userId 
@@ -277,7 +277,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
     {
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
-            INSERT INTO auth.audit_logs (user_id, action, status, ip_address, user_agent, details, created_at)
+            INSERT INTO inv.audit_logs (user_id, action, status, ip_address, user_agent, details, created_at)
             VALUES (@UserId, @Action, @Status, @IpAddress, @UserAgent, @Details, @CreatedAt)";
         await connection.ExecuteAsync(sql, log);
     }
@@ -287,7 +287,7 @@ public class PostgreSqlAuthRepository : IAuthRepository
         using var connection = _connectionFactory.CreateConnection();
         const string sql = @"
             SELECT id, user_id AS UserId, action, status, ip_address AS IpAddress, user_agent AS UserAgent, details, created_at AS CreatedAt
-            FROM auth.audit_logs
+            FROM inv.audit_logs
             ORDER BY created_at DESC
             LIMIT @count";
         return await connection.QueryAsync<AuditLog>(sql, new { count });

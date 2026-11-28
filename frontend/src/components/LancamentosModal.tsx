@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Operacao } from '../types';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import {
   X,
+  ArrowLeft,
   ArrowDownUp,
   Plus,
   Trash2,
@@ -34,6 +35,7 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
   const { esconderValores, toggleEsconderValores, formatarValor } = usePrivacy();
   const [searchTerm, setSearchTerm] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<'TODOS' | 'COMPRA' | 'VENDA'>('TODOS');
+  const [filtroAtivo, setFiltroAtivo] = useState<string>('TODOS');
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   // Fecha o modal ao pressionar ESC
@@ -47,6 +49,20 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  // Lista única de tickers presentes nas operações para o filtro por ativo
+  const tickersDisponiveis = useMemo(() => {
+    const map = new Map<string, { ticker: string; count: number }>();
+    operacoes.forEach((op) => {
+      const t = op.ticker.toUpperCase();
+      if (!map.has(t)) {
+        map.set(t, { ticker: t, count: 1 });
+      } else {
+        map.get(t)!.count += 1;
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => a.ticker.localeCompare(b.ticker));
+  }, [operacoes]);
+
   if (!isOpen) return null;
 
   const filtered = operacoes.filter((op) => {
@@ -54,7 +70,8 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
       op.ticker.toLowerCase().includes(searchTerm.toLowerCase()) ||
       op.nomeAtivo.toLowerCase().includes(searchTerm.toLowerCase());
     const matchTipo = filtroTipo === 'TODOS' || op.tipoOperacao === filtroTipo;
-    return matchSearch && matchTipo;
+    const matchAtivo = filtroAtivo === 'TODOS' || op.ticker.toUpperCase() === filtroAtivo.toUpperCase();
+    return matchSearch && matchTipo && matchAtivo;
   });
 
   const totalOperado = filtered.reduce((acc, op) => acc + op.valorTotal, 0);
@@ -70,7 +87,7 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           (e.target as HTMLElement).dataset.mousedown = "true";
@@ -85,24 +102,42 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-slate-900 sm:border-l sm:border-slate-800 w-full sm:max-w-4xl lg:max-w-5xl h-full shadow-2xl relative overflow-hidden flex flex-col animate-in slide-in-from-right duration-300"
       >
-        {/* Cabeçalho do Modal */}
-        <div className="p-5 sm:p-6 border-b border-slate-800 flex items-start justify-between gap-4 bg-slate-950/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shadow-md">
+        {/* Barra Superior Mobile: Botão Voltar */}
+        <div className="flex sm:hidden items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-950/90 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:text-emerald-300 py-1 px-2.5 -ml-2 rounded-xl active:bg-slate-800 transition"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <span>Voltar</span>
+          </button>
+          <span className="text-sm font-bold text-slate-100 truncate max-w-[180px]">
+            Lançamentos
+          </span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold border border-slate-700 whitespace-nowrap shrink-0">
+            {operacoes.length} {operacoes.length === 1 ? 'reg.' : 'reg.'}
+          </span>
+        </div>
+
+        {/* Cabeçalho Desktop */}
+        <div className="hidden sm:flex p-6 border-b border-slate-800 items-start justify-between gap-3 bg-slate-950/40 shrink-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shadow-md shrink-0">
               <ArrowDownUp className="w-5 h-5 stroke-[2.5]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg sm:text-xl font-black text-slate-100 tracking-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-xl font-black text-slate-100 tracking-tight leading-tight">
                   Lançamentos da Carteira
                 </h3>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold border border-slate-700">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold border border-slate-700 whitespace-nowrap shrink-0">
                   {operacoes.length} {operacoes.length === 1 ? 'registro' : 'registros'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-400 mt-1">
                 Histórico detalhado de todas as compras e vendas efetuadas na sua carteira.
               </p>
             </div>
@@ -110,7 +145,7 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
 
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-200 p-2 rounded-xl hover:bg-slate-800 transition"
+            className="text-slate-400 hover:text-slate-200 p-2 rounded-xl hover:bg-slate-800 transition shrink-0 ml-1"
             title="Fechar (Esc)"
           >
             <X className="w-5 h-5" />
@@ -118,10 +153,10 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
         </div>
 
         {/* Barra de Controles (Busca, Filtros e Ação) */}
-        <div className="p-4 sm:p-5 border-b border-slate-800/80 bg-slate-900/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 flex-1">
+        <div className="p-3.5 sm:p-5 border-b border-slate-800/80 bg-slate-900/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 flex-1 w-full sm:w-auto flex-wrap">
             {/* Campo de Pesquisa */}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative flex-1 w-full min-w-0 sm:min-w-[180px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
@@ -140,13 +175,29 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
               )}
             </div>
 
+            {/* Filtro por Ativo */}
+            <div className="relative w-full sm:w-auto">
+              <select
+                value={filtroAtivo}
+                onChange={(e) => setFiltroAtivo(e.target.value)}
+                className="w-full sm:w-auto py-1.5 px-3 text-xs rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-none focus:border-emerald-500 font-mono font-semibold"
+              >
+                <option value="TODOS">Todos os Ativos ({tickersDisponiveis.length})</option>
+                {tickersDisponiveis.map((item) => (
+                  <option key={item.ticker} value={item.ticker}>
+                    {item.ticker} ({item.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Filtro Tipo */}
-            <div className="flex rounded-xl bg-slate-950 border border-slate-800 p-0.5 text-xs">
+            <div className="flex items-center gap-1 rounded-xl bg-slate-950 border border-slate-800 p-1 text-xs w-full sm:w-auto">
               {(['TODOS', 'COMPRA', 'VENDA'] as const).map((tipo) => (
                 <button
                   key={tipo}
                   onClick={() => setFiltroTipo(tipo)}
-                  className={`px-3 py-1 rounded-lg transition font-semibold ${filtroTipo === tipo
+                  className={`flex-1 sm:flex-none px-3 py-1.5 rounded-lg transition font-semibold text-center whitespace-nowrap ${filtroTipo === tipo
                       ? tipo === 'COMPRA'
                         ? 'bg-emerald-500/20 text-emerald-400 font-bold'
                         : tipo === 'VENDA'
@@ -164,7 +215,7 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
           {/* Botão Novo Lançamento */}
           <button
             onClick={() => onOpenNovaOperacao()}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition whitespace-nowrap w-full sm:w-auto shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Lançamento</span>
@@ -192,8 +243,8 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
         </div>
 
         {/* Tabela de Operações com Scroll */}
-        <div className="flex-1 overflow-y-auto overflow-x-auto min-h-[250px] p-0">
-          <table className="w-full text-left text-xs">
+        <div className="flex-1 overflow-y-auto overflow-x-auto min-h-[250px] p-0 w-full max-w-full">
+          <table className="w-full min-w-[800px] text-left text-xs">
             <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold sticky top-0 z-10 backdrop-blur-sm">
               <tr>
                 <th className="py-3 px-4">Data</th>
@@ -308,13 +359,14 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
         />
 
         {/* Rodapé do Modal */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400">
-          <span>Clique fora ou pressione ESC para fechar</span>
+        <div className="p-3 sm:p-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400 shrink-0">
+          <span className="hidden sm:inline">Clique fora ou pressione ESC para fechar</span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition text-center"
           >
-            Fechar
+            <span className="sm:hidden">← Voltar para a Carteira</span>
+            <span className="hidden sm:inline">Fechar</span>
           </button>
         </div>
       </div>

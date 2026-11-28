@@ -27,12 +27,12 @@ public sealed class PostgreSqlRateLimiterService(DbConnectionFactory dbFactory) 
         var now = DateTime.UtcNow;
         var cutoff = now.Subtract(window);
         connection.Execute(
-            "DELETE FROM auth.rate_limit_attempts WHERE rate_key = @Key AND occurred_at < @Cutoff;",
+            "DELETE FROM inv.rate_limit_attempts WHERE rate_key = @Key AND occurred_at < @Cutoff;",
             new { Key = key, Cutoff = cutoff },
             transaction);
 
         var attempts = connection.Query<DateTime>(
-            "SELECT occurred_at FROM auth.rate_limit_attempts WHERE rate_key = @Key ORDER BY occurred_at;",
+            "SELECT occurred_at FROM inv.rate_limit_attempts WHERE rate_key = @Key ORDER BY occurred_at;",
             new { Key = key },
             transaction).ToList();
 
@@ -44,7 +44,7 @@ public sealed class PostgreSqlRateLimiterService(DbConnectionFactory dbFactory) 
         }
 
         connection.Execute(
-            "INSERT INTO auth.rate_limit_attempts (rate_key, occurred_at) VALUES (@Key, @Now);",
+            "INSERT INTO inv.rate_limit_attempts (rate_key, occurred_at) VALUES (@Key, @Now);",
             new { Key = key, Now = now },
             transaction);
         transaction.Commit();
@@ -55,6 +55,6 @@ public sealed class PostgreSqlRateLimiterService(DbConnectionFactory dbFactory) 
     public void ResetRateLimit(string key)
     {
         using var connection = dbFactory.CreateConnection();
-        connection.Execute("DELETE FROM auth.rate_limit_attempts WHERE rate_key = @Key;", new { Key = key });
+        connection.Execute("DELETE FROM inv.rate_limit_attempts WHERE rate_key = @Key;", new { Key = key });
     }
 }

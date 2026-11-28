@@ -103,6 +103,7 @@ builder.Services.AddScoped<IAuthRepository, PostgreSqlAuthRepository>();
 builder.Services.AddScoped<IAtivoRepository, AtivoRepository>();
 builder.Services.AddScoped<IOperacaoRepository, OperacaoRepository>();
 builder.Services.AddScoped<IProventoRepository, ProventoRepository>();
+builder.Services.AddScoped<IHistoricoCotacaoRepository, HistoricoCotacaoRepository>();
 builder.Services.AddScoped<ICarteiraService, CarteiraService>();
 builder.Services.AddScoped<IApuracaoFiscalService, ApuracaoFiscalService>();
 builder.Services.AddScoped<ImportacaoB3Service>();
@@ -203,6 +204,20 @@ builder.Services.AddSwaggerGen(c =>
 var app = builder.Build();
 
 // ----------------------------------------------------------------------------
+// Inicialização e Unificação Automática do Banco de Dados (Schema: inv)
+// ----------------------------------------------------------------------------
+try
+{
+    var connectionFactory = app.Services.GetRequiredService<DbConnectionFactory>();
+    DatabaseInitializer.Initialize(connectionFactory);
+    Log.Information("Schema inv e tabelas inicializados/validados com sucesso no banco de dados.");
+}
+catch (Exception ex)
+{
+    Log.Error(ex, "Falha na inicialização automática do schema inv.");
+}
+
+// ----------------------------------------------------------------------------
 // 8. Pipeline de Middlewares de Segurança
 // ----------------------------------------------------------------------------
 
@@ -220,13 +235,17 @@ app.UseExceptionHandler(exceptionHandler =>
         var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
         Log.Error(exception, "Falha não tratada em {Method} {Path}", context.Request.Method, context.Request.Path);
 
+        var detail = app.Environment.IsDevelopment()
+            ? $"{exception?.GetType().Name}: {exception?.Message}\n{exception?.InnerException?.Message}"
+            : "Não foi possível concluir esta solicitação. Consulte o log da API usando o identificador da requisição.";
+
         context.Response.Clear();
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         context.Response.ContentType = "application/problem+json";
         await Results.Problem(
             statusCode: StatusCodes.Status500InternalServerError,
             title: "Serviço temporariamente indisponível",
-            detail: "Não foi possível concluir esta solicitação. Consulte o log da API usando o identificador da requisição.",
+            detail: detail,
             extensions: new Dictionary<string, object?> { ["requestId"] = context.TraceIdentifier })
             .ExecuteAsync(context);
     });

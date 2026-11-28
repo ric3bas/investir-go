@@ -1,7 +1,144 @@
--- Database Initialization for Investir-Go
+-- ============================================================================
+-- InvestirGo - Inicialização do Banco de Dados PostgreSQL 16
+-- Schema unificado: inv
+-- ============================================================================
+
 CREATE SCHEMA IF NOT EXISTS inv;
 
--- Table: Ativos (Acoes e Fundos Imobiliarios)
+-- ----------------------------------------------------------------------------
+-- Migração automática de schemas legados (auth -> inv)
+-- ----------------------------------------------------------------------------
+DO $$
+BEGIN
+    IF TO_REGCLASS('auth.rate_limit_attempts') IS NOT NULL AND TO_REGCLASS('inv.rate_limit_attempts') IS NULL THEN
+        ALTER TABLE auth.rate_limit_attempts SET SCHEMA inv;
+    END IF;
+    IF TO_REGCLASS('auth.users') IS NOT NULL AND TO_REGCLASS('inv.users') IS NULL THEN
+        ALTER TABLE auth.users SET SCHEMA inv;
+    END IF;
+    IF TO_REGCLASS('auth.user_sessions') IS NOT NULL AND TO_REGCLASS('inv.user_sessions') IS NULL THEN
+        ALTER TABLE auth.user_sessions SET SCHEMA inv;
+    END IF;
+    IF TO_REGCLASS('auth.user_tokens') IS NOT NULL AND TO_REGCLASS('inv.user_tokens') IS NULL THEN
+        ALTER TABLE auth.user_tokens SET SCHEMA inv;
+    END IF;
+    IF TO_REGCLASS('auth.mfa_recovery_codes') IS NOT NULL AND TO_REGCLASS('inv.mfa_recovery_codes') IS NULL THEN
+        ALTER TABLE auth.mfa_recovery_codes SET SCHEMA inv;
+    END IF;
+    IF TO_REGCLASS('auth.audit_logs') IS NOT NULL AND TO_REGCLASS('inv.audit_logs') IS NULL THEN
+        ALTER TABLE auth.audit_logs SET SCHEMA inv;
+    END IF;
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- 1. Usuários e Autenticação (inv.users)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome VARCHAR(120) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    email_normalized VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL, -- Formato Modular Crypt Argon2id
+    role VARCHAR(50) NOT NULL DEFAULT 'User' CHECK (role IN ('User', 'Admin')),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    token_version INT NOT NULL DEFAULT 1, -- Incrementado em troca/recuperação de senha para revogação em tempo real
+    totp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    totp_secret_encrypted TEXT NULL, -- Chave Base32 criptografada com AES-256-GCM
+    last_totp_step BIGINT NULL, -- Prevenção contra reutilização/replay de código TOTP
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_email_normalized ON inv.users(email_normalized);
+CREATE INDEX IF NOT EXISTS idx_users_role ON inv.users(role);
+
+-- ----------------------------------------------------------------------------
+-- 2. Sessões e Refresh Tokens (inv.user_sessions)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.user_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES inv.users(id) ON DELETE CASCADE,
+    session_family_id UUID NOT NULL, -- Identificador da família de sessão para detecção de reuso
+    refresh_token_hash VARCHAR(64) NOT NULL UNIQUE, -- SHA-256 em Hex do token aleatório de 256 bits
+    previous_token_hash VARCHAR(64) NULL, -- Hash do token anterior para tolerância de concorrência restrita
+    previous_token_rotated_at TIMESTAMP WITH TIME ZONE NULL,
+    user_agent TEXT NULL,
+    ip_address VARCHAR(45) NULL,
+    is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    revoked_reason VARCHAR(100) NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL, -- Expiração absoluta (ex: 7 dias)
+    idle_expires_at TIMESTAMP WITH TIME ZONE NOT NULL, -- Expiração por inatividade (ex: 24 horas)
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_active_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON inv.user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_family ON inv.user_sessions(session_family_id);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_token_hash ON inv.user_sessions(refresh_token_hash);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_prev_token_hash ON inv.user_sessions(previous_token_hash);
+
+-- ----------------------------------------------------------------------------
+-- 3. Tokens Temporários (inv.user_tokens)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.user_tokens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES inv.users(id) ON DELETE CASCADE,
+    token_type VARCHAR(50) NOT NULL CHECK (token_type IN ('EMAIL_VERIFICATION', 'PASSWORD_RESET', 'MFA_CHALLENGE')),
+    token_hash VARCHAR(64) NOT NULL UNIQUE, -- SHA-256 do token opaco
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    consumed_at TIMESTAMP WITH TIME ZONE NULL, -- Consumo atômico de uso único
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_tokens_lookup ON inv.user_tokens(token_type, token_hash);
+CREATE INDEX IF NOT EXISTS idx_user_tokens_user_id ON inv.user_tokens(user_id);
+
+-- ----------------------------------------------------------------------------
+-- 4. Códigos de Recuperação MFA (inv.mfa_recovery_codes)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.mfa_recovery_codes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES inv.users(id) ON DELETE CASCADE,
+    code_hash VARCHAR(64) NOT NULL, -- SHA-256 do código de recuperação
+    is_used BOOLEAN NOT NULL DEFAULT FALSE,
+    used_at TIMESTAMP WITH TIME ZONE NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_recovery_codes_user ON inv.mfa_recovery_codes(user_id, code_hash);
+
+-- ----------------------------------------------------------------------------
+-- 5. Auditoria de Segurança (inv.audit_logs)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    user_id UUID NULL REFERENCES inv.users(id) ON DELETE SET NULL,
+    action VARCHAR(100) NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('SUCCESS', 'FAILED', 'SUSPICIOUS')),
+    ip_address VARCHAR(45) NULL,
+    user_agent TEXT NULL,
+    details TEXT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_user_action ON inv.audit_logs(user_id, action);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON inv.audit_logs(created_at);
+
+-- ----------------------------------------------------------------------------
+-- 6. Rate Limit Persistido (inv.rate_limit_attempts)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.rate_limit_attempts (
+    id BIGSERIAL PRIMARY KEY,
+    rate_key VARCHAR(300) NOT NULL,
+    occurred_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_rate_limit_attempts_key_time ON inv.rate_limit_attempts(rate_key, occurred_at);
+
+-- ----------------------------------------------------------------------------
+-- 7. Ativos (inv.ativos)
+-- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS inv.ativos (
     id SERIAL PRIMARY KEY,
     ticker VARCHAR(12) NOT NULL UNIQUE,
@@ -15,11 +152,15 @@ CREATE TABLE IF NOT EXISTS inv.ativos (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Table: Operacoes (Compras e Vendas)
+CREATE INDEX IF NOT EXISTS idx_ativos_ticker ON inv.ativos(ticker);
+
+-- ----------------------------------------------------------------------------
+-- 8. Operações de Investimento (inv.operacoes)
+-- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS inv.operacoes (
     id SERIAL PRIMARY KEY,
     ativo_id INT NOT NULL REFERENCES inv.ativos(id) ON DELETE RESTRICT,
-    user_id UUID NOT NULL,
+    user_id UUID NOT NULL REFERENCES inv.users(id) ON DELETE CASCADE,
     tipo_operacao VARCHAR(10) NOT NULL CHECK (tipo_operacao IN ('COMPRA', 'VENDA')),
     data_operacao DATE NOT NULL,
     quantidade NUMERIC(15, 4) NOT NULL CHECK (quantidade > 0),
@@ -30,11 +171,16 @@ CREATE TABLE IF NOT EXISTS inv.operacoes (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Table: Proventos (Dividendos, JCP, Rendimentos FII, Amortizacao)
+CREATE INDEX IF NOT EXISTS idx_operacoes_ativo_data ON inv.operacoes(ativo_id, data_operacao);
+CREATE INDEX IF NOT EXISTS idx_operacoes_user_id ON inv.operacoes(user_id);
+
+-- ----------------------------------------------------------------------------
+-- 9. Proventos (inv.proventos)
+-- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS inv.proventos (
     id SERIAL PRIMARY KEY,
     ativo_id INT NOT NULL REFERENCES inv.ativos(id) ON DELETE RESTRICT,
-    user_id UUID NOT NULL,
+    user_id UUID NOT NULL REFERENCES inv.users(id) ON DELETE CASCADE,
     tipo_provento VARCHAR(30) NOT NULL CHECK (tipo_provento IN ('Dividendo', 'JCP', 'Rendimento', 'Amortizacao')),
     data_com DATE,
     data_pagamento DATE NOT NULL,
@@ -45,12 +191,39 @@ CREATE TABLE IF NOT EXISTS inv.proventos (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Indices para performance
-CREATE INDEX IF NOT EXISTS idx_operacoes_ativo_data ON inv.operacoes(ativo_id, data_operacao);
 CREATE INDEX IF NOT EXISTS idx_proventos_ativo_data ON inv.proventos(ativo_id, data_pagamento);
-CREATE INDEX IF NOT EXISTS idx_ativos_ticker ON inv.ativos(ticker);
+CREATE INDEX IF NOT EXISTS idx_proventos_user_id ON inv.proventos(user_id);
 
--- SEED: Top 30 Ativos (15 Melhores Ações + 15 Melhores FIIs da Bolsa B3)
+-- ----------------------------------------------------------------------------
+-- 10. Histórico de Cotações para Gráficos (inv.ativo_historico_cotacoes)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.ativo_historico_cotacoes (
+    id BIGSERIAL PRIMARY KEY,
+    ativo_id INT NOT NULL REFERENCES inv.ativos(id) ON DELETE CASCADE,
+    ticker VARCHAR(12) NOT NULL,
+    data_hora TIMESTAMP WITH TIME ZONE NOT NULL,
+    preco NUMERIC(15, 4) NOT NULL,
+    variacao NUMERIC(8, 4) DEFAULT 0.00,
+    abertura NUMERIC(15, 4) NULL,
+    minima NUMERIC(15, 4) NULL,
+    maxima NUMERIC(15, 4) NULL,
+    volume NUMERIC(20, 2) NULL,
+    tipo_ponto VARCHAR(10) NOT NULL DEFAULT 'INTRADAY', -- 'INTRADAY', 'DIARIO'
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_ativo_historico_lookup ON inv.ativo_historico_cotacoes(ticker, tipo_ponto, data_hora ASC);
+CREATE INDEX IF NOT EXISTS idx_ativo_historico_ativo ON inv.ativo_historico_cotacoes(ativo_id, data_hora ASC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ativo_historico_unique ON inv.ativo_historico_cotacoes(ticker, tipo_ponto, data_hora);
+
+-- ----------------------------------------------------------------------------
+-- 11. Limpeza do schema auth legado
+-- ----------------------------------------------------------------------------
+DROP SCHEMA IF EXISTS auth CASCADE;
+
+-- ----------------------------------------------------------------------------
+-- 12. Seed: Top 30 Ativos da Bolsa B3 (15 Ações + 15 FIIs)
+-- ----------------------------------------------------------------------------
 INSERT INTO inv.ativos (ticker, nome, tipo, setor, preco_atual, variacao_dia, dividend_yield)
 VALUES
     -- 15 Melhores Ações

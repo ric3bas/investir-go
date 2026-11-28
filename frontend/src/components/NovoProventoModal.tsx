@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Coins, DollarSign, Calendar, Hash, Sparkles } from 'lucide-react';
+import { X, ArrowLeft, Coins, DollarSign, Calendar, Hash, Sparkles } from 'lucide-react';
 import { Ativo } from '../types';
 import { AtivoCombobox } from './AtivoCombobox';
 
@@ -132,20 +132,37 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-6 sm:p-7 shadow-2xl relative"
+        className="bg-slate-900 sm:border-l sm:border-slate-800 w-full sm:max-w-lg md:max-w-xl h-full shadow-2xl relative overflow-y-auto p-4 sm:p-7 flex flex-col animate-in slide-in-from-right duration-300"
       >
+        {/* Barra Superior Mobile: Botão Voltar */}
+        <div className="flex sm:hidden items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 text-sm font-semibold text-amber-400 hover:text-amber-300 py-1 px-2.5 -ml-2 rounded-xl active:bg-slate-800 transition"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <span>Voltar</span>
+          </button>
+          <span className="text-sm font-bold text-slate-100">
+            Registrar Provento
+          </span>
+          <div className="w-12" />
+        </div>
+
+        {/* Fechar Desktop */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 text-slate-400 hover:text-slate-200 p-1.5 rounded-xl hover:bg-slate-800 transition"
+          className="hidden sm:block absolute top-5 right-5 text-slate-400 hover:text-slate-200 p-1.5 rounded-xl hover:bg-slate-800 transition"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 mb-5">
+        <div className="hidden sm:flex items-center gap-3 mb-5">
           <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
             <Coins className="w-5 h-5 stroke-[2.5]" />
           </div>

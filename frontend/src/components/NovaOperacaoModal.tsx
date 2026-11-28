@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, ArrowDownRight, ArrowUpRight, ArrowRight, Calculator, AlertTriangle } from 'lucide-react';
+import { X, ArrowLeft, ArrowDownRight, ArrowUpRight, ArrowRight, Calculator, AlertTriangle } from 'lucide-react';
 import { Ativo, PosicaoCarteira } from '../types';
 import { AtivoCombobox } from './AtivoCombobox';
-import { formatarDinheiro, aplicarMascaraDinheiro } from '../utils/formatters';
+import { formatarDinheiro, aplicarMascaraDinheiro, desmascararDinheiro, aplicarMascaraInteiro, desmascararInteiro } from '../utils/formatters';
 
 interface NovaOperacaoModalProps {
   isOpen: boolean;
@@ -38,7 +38,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
   const [dataOperacao, setDataOperacao] = useState(new Date().toISOString().split('T')[0]);
   const [quantidade, setQuantidade] = useState<string>('100');
   const [precoUnitario, setPrecoUnitario] = useState<string>('');
-  const [taxas, setTaxas] = useState<string>('0');
+  const [taxas, setTaxas] = useState<string>('');
   const [observacoes, setObservacoes] = useState('');
   const [salvando, setSalvando] = useState(false);
 
@@ -48,14 +48,14 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
       setTicker(initialTicker);
       setTipoOperacao(defaultTipo || 'COMPRA');
       setQuantidade('100');
-      setTaxas('0');
+      setTaxas('');
       setObservacoes('');
       if (initialTicker) {
         const ativo = listaAtivos.find(
           (a) => (a?.ticker || '').toUpperCase() === initialTicker.toUpperCase()
         );
         if (ativo && typeof ativo.precoAtual === 'number' && ativo.precoAtual > 0) {
-          setPrecoUnitario(aplicarMascaraDinheiro((ativo.precoAtual * 100).toString()));
+          setPrecoUnitario(aplicarMascaraDinheiro(ativo.precoAtual));
         } else {
           setPrecoUnitario('');
         }
@@ -82,15 +82,15 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
     const t = (ativo?.ticker || '').toUpperCase();
     setTicker(t);
     if (ativo && typeof ativo.precoAtual === 'number' && ativo.precoAtual > 0) {
-      setPrecoUnitario(aplicarMascaraDinheiro((ativo.precoAtual * 100).toString()));
+      setPrecoUnitario(aplicarMascaraDinheiro(ativo.precoAtual));
     } else if (!t) {
       setPrecoUnitario('');
     }
   };
 
-  const qtdNum = parseFloat(quantidade.replace(',', '.')) || 0;
-  const precoNum = parseFloat(precoUnitario.replace(/\./g, '').replace(',', '.')) || 0;
-  const taxasNum = parseFloat(taxas.replace(/\./g, '').replace(',', '.')) || 0;
+  const qtdNum = desmascararInteiro(quantidade);
+  const precoNum = desmascararDinheiro(precoUnitario);
+  const taxasNum = desmascararDinheiro(taxas);
   const subtotal = qtdNum * precoNum;
   const totalCalculado = subtotal + (tipoOperacao === 'COMPRA' ? taxasNum : -taxasNum);
   const tickerNormalizado = ticker.trim().toUpperCase();
@@ -156,7 +156,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           (e.target as HTMLElement).dataset.mousedown = "true";
@@ -171,12 +171,28 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto p-6 sm:p-7 shadow-2xl relative"
+        className="bg-slate-900 sm:border-l sm:border-slate-800 w-full sm:max-w-lg md:max-w-xl h-full shadow-2xl relative overflow-y-auto p-4 sm:p-7 flex flex-col animate-in slide-in-from-right duration-300"
       >
-        {/* Fechar */}
+        {/* Barra Superior Mobile: Botão Voltar */}
+        <div className="flex sm:hidden items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:text-emerald-300 py-1 px-2.5 -ml-2 rounded-xl active:bg-slate-800 transition"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <span>Voltar</span>
+          </button>
+          <span className="text-sm font-bold text-slate-100">
+            Registrar Operação
+          </span>
+          <div className="w-12" />
+        </div>
+
+        {/* Fechar Desktop */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 text-slate-400 hover:text-slate-200 p-1.5 rounded-xl hover:bg-slate-800 transition"
+          className="hidden sm:block absolute top-5 right-5 text-slate-400 hover:text-slate-200 p-1.5 rounded-xl hover:bg-slate-800 transition"
         >
           <X className="w-5 h-5" />
         </button>
@@ -249,13 +265,13 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
               <div className="relative flex items-center">
                 <input
                   type="text"
+                  inputMode="numeric"
                   placeholder="Ex: 100"
                   value={quantidade}
                   onChange={(e) => {
-                    const val = e.target.value.replace(/[^0-9]/g, '');
-                    setQuantidade(val);
+                    setQuantidade(aplicarMascaraInteiro(e.target.value));
                   }}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-400 font-mono focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   required
                 />
               </div>
@@ -266,16 +282,16 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                 Preço Unitário
               </label>
               <div className="relative flex items-center">
-                <span className="absolute left-3 text-xs text-slate-400 font-mono">R$</span>
+                <span className="absolute left-3 text-xs text-slate-400 font-mono font-semibold">R$</span>
                 <input
                   type="text"
+                  inputMode="numeric"
                   placeholder="0,00"
                   value={precoUnitario}
                   onChange={(e) => {
-                    const val = e.target.value.replace(/[^0-9]/g, '');
-                    setPrecoUnitario(aplicarMascaraDinheiro(val));
+                    setPrecoUnitario(aplicarMascaraDinheiro(e.target.value));
                   }}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-400 font-mono focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                   required
                 />
               </div>
@@ -302,16 +318,16 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                 Taxas / Emolumentos
               </label>
               <div className="relative flex items-center">
-                <span className="absolute left-3 text-xs text-slate-400 font-mono">R$</span>
+                <span className="absolute left-3 text-xs text-slate-400 font-mono font-semibold">R$</span>
                 <input
                   type="text"
+                  inputMode="numeric"
                   placeholder="0,00"
                   value={taxas}
                   onChange={(e) => {
-                    const val = e.target.value.replace(/[^0-9]/g, '');
-                    setTaxas(aplicarMascaraDinheiro(val));
+                    setTaxas(aplicarMascaraDinheiro(e.target.value));
                   }}
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-400 font-mono focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
             </div>

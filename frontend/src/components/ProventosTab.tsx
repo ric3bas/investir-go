@@ -182,9 +182,9 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm w-full max-w-full min-w-0">
+          <div className="overflow-x-auto w-full max-w-full">
+            <table className="w-full min-w-[700px] text-left text-xs">
               <thead className="bg-slate-950/70 border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold">
                 <tr>
                   <th className="py-3 px-4">Pagamento</th>

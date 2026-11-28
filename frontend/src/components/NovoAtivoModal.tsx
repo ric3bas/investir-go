@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Building2 } from 'lucide-react';
+import { X, ArrowLeft, Building2 } from 'lucide-react';
 import { TipoAtivo } from '../types';
 
 interface NovoAtivoModalProps {
@@ -94,20 +94,37 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl relative"
+        className="bg-slate-900 sm:border-l sm:border-slate-800 w-full sm:max-w-md md:max-w-lg h-full shadow-2xl relative overflow-y-auto p-4 sm:p-6 flex flex-col animate-in slide-in-from-right duration-300"
       >
+        {/* Barra Superior Mobile: Botão Voltar */}
+        <div className="flex sm:hidden items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 text-sm font-semibold text-teal-400 hover:text-teal-300 py-1 px-2.5 -ml-2 rounded-xl active:bg-slate-800 transition"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <span>Voltar</span>
+          </button>
+          <span className="text-sm font-bold text-slate-100">
+            Cadastrar Novo Ativo
+          </span>
+          <div className="w-12" />
+        </div>
+
+        {/* Fechar Desktop */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition"
+          className="hidden sm:block absolute top-4 right-4 text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2 mb-4">
+        <div className="hidden sm:flex items-center gap-2 mb-4">
           <div className="w-9 h-9 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400">
             <Building2 className="w-5 h-5" />
           </div>

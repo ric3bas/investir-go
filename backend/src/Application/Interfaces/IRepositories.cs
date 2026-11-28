@@ -33,3 +33,12 @@ public interface IProventoRepository
     Task<bool> ExcluirAsync(int id);
     Task<decimal> ObterTotalProventosAsync(Guid? userId = null);
 }
+
+public interface IHistoricoCotacaoRepository
+{
+    Task SalvarPontoAsync(HistoricoCotacao ponto, CancellationToken cancellationToken = default);
+    Task SalvarPontosLoteAsync(IEnumerable<HistoricoCotacao> pontos, CancellationToken cancellationToken = default);
+    Task<List<HistoricoCotacao>> ObterPontosAsync(string ticker, string tipoPonto, DateTimeOffset inicio, DateTimeOffset fim, CancellationToken cancellationToken = default);
+    Task<HistoricoCotacao?> ObterUltimoPontoAsync(string ticker, string tipoPonto, CancellationToken cancellationToken = default);
+    Task<int> ContarPontosAsync(string ticker, string tipoPonto, DateTimeOffset inicio, CancellationToken cancellationToken = default);
+}

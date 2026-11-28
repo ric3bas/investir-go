@@ -137,13 +137,31 @@ export const ImportacaoB3Modal: React.FC<ImportacaoB3ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-[#02050b]/85 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-[110] flex justify-end bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="importacao-b3-titulo"
     >
-      <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-white/[0.09] bg-[#080d18] shadow-[0_28px_100px_rgba(0,0,0,0.55)]">
-        <header className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4 sm:px-7">
+      <div className="flex h-full w-full sm:max-w-4xl lg:max-w-5xl flex-col overflow-hidden sm:border-l border-white/[0.09] bg-[#080d18] shadow-2xl animate-in slide-in-from-right duration-300">
+        {/* Barra Superior Mobile: Botão Voltar */}
+        <div className="flex sm:hidden items-center justify-between border-b border-white/[0.07] px-4 py-3 bg-[#080d18] shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={analisando || importando}
+            className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:text-emerald-300 py-1 px-2.5 -ml-2 rounded-xl active:bg-white/10 transition disabled:opacity-40"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+            <span>Voltar</span>
+          </button>
+          <span className="text-sm font-bold text-white truncate max-w-[190px]">
+            Importar B3
+          </span>
+          <div className="w-12" />
+        </div>
+
+        {/* Header Desktop */}
+        <header className="hidden sm:flex items-center justify-between border-b border-white/[0.07] px-5 py-4 sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-500/10">
               <FileSpreadsheet className="h-5 w-5 text-emerald-300" />
