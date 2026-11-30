@@ -37,9 +37,14 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
     setRetornoAtualizacao(null);
     try {
       const resultado = await onAtualizarPrecos();
-      const mensagem = resultado.falhas.length > 0
-        ? `${resultado.atualizados} de ${resultado.totalConsultados} cotações atualizadas. Falha em: ${resultado.falhas.join(', ')}.`
-        : `${resultado.atualizados} cotações atualizadas com sucesso.`;
+      let mensagem = '';
+      if (resultado.motivoFalha) {
+        mensagem = `${resultado.atualizados} de ${resultado.totalConsultados} cotações atualizadas. ${resultado.motivoFalha}`;
+      } else if (resultado.falhas.length > 0) {
+        mensagem = `${resultado.atualizados} de ${resultado.totalConsultados} cotações atualizadas. Falha em: ${resultado.falhas.join(', ')}.`;
+      } else {
+        mensagem = `${resultado.atualizados} cotações atualizadas com sucesso.`;
+      }
       setRetornoAtualizacao({ erro: resultado.falhas.length > 0, mensagem });
     } catch {
       setRetornoAtualizacao({

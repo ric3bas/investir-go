@@ -41,11 +41,14 @@ public record AtualizarCotacaoDto(
 
 public record AtualizarClasseFiscalDto(string ClasseFiscal);
 
+public record AtualizarCotacoesRequestDto(IEnumerable<string>? Tickers = null);
+
 public record AtualizacaoCotacoesDto(
     int TotalConsultados,
     int Atualizados,
     IReadOnlyList<string> Falhas,
-    DateTimeOffset ConsultadoEm);
+    DateTimeOffset ConsultadoEm,
+    string? MotivoFalha = null);
 
 public record OperacaoB3PreviaItemDto(
     int Linha,

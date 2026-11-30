@@ -125,8 +125,9 @@ export const InvestirApi = {
     return Array.isArray(data) ? data : [];
   },
 
-  atualizarCotacoes: async (): Promise<AtualizacaoCotacoes> => {
-    const { data } = await authClient.post('/ativos/atualizar-cotacoes', undefined, { timeout: 60_000 });
+  atualizarCotacoes: async (tickers?: string[]): Promise<AtualizacaoCotacoes> => {
+    const payload = tickers && tickers.length > 0 ? { tickers } : undefined;
+    const { data } = await authClient.post('/ativos/atualizar-cotacoes', payload, { timeout: 60_000 });
     return data;
   },
 

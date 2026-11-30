@@ -53,64 +53,125 @@ public sealed class CotacaoAtualizacaoService
 
             var atualizados = 0;
             var falhas = new ConcurrentBag<string>();
+            string? motivoFalha = null;
 
-            await Parallel.ForEachAsync(
-                ativos,
-                new ParallelOptions
+            // Agrupa os ativos por ticker normalizado (ex.: TAEE4F consulta TAEE4)
+            var tickersParaConsultar = ativos
+                .Select(a => MarketDataService.NormalizarTickerParaMercado(a.Ticker))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var cotacoesObtidas = new Dictionary<string, BrapiResult>(StringComparer.OrdinalIgnoreCase);
+
+            // 1. Tenta consulta em lote (Batch), consumindo pouquíssimas requisições da cota
+            try
+            {
+                var resultadosLote = await _marketData.ObterDadosLoteAsync(tickersParaConsultar, cancellationToken);
+                foreach (var r in resultadosLote)
                 {
-                    MaxDegreeOfParallelism = MaximoConsultasSimultaneas,
-                    CancellationToken = cancellationToken
-                },
-                async (ativo, token) =>
-                {
-                    try
+                    if (!string.IsNullOrWhiteSpace(r.Symbol))
                     {
-                        var cotacao = await _marketData.ObterDadosCompletosAsync(ativo.Ticker, token);
-                        if (cotacao.RegularMarketPrice <= 0)
-                            throw new MarketDataException("A fonte retornou um preço inválido.");
+                        cotacoesObtidas[r.Symbol.Trim().ToUpperInvariant()] = r;
+                    }
+                }
+            }
+            catch (MarketDataException ex)
+            {
+                motivoFalha = ex.Message;
+                _logger.LogWarning(ex, "Falha na consulta em lote de cotações: {Mensagem}", ex.Message);
+            }
+            catch (Exception ex)
+            {
+                motivoFalha = ex.Message;
+                _logger.LogWarning(ex, "Falha inesperada na consulta em lote de cotações.");
+            }
 
-                        var variacao = cotacao.RegularMarketChangePercent;
-                        if (variacao == 0 && cotacao.RegularMarketOpen > 0)
+            // 2. Se a consulta em lote não retornou todos os ativos e não foi erro de limite de cota
+            var tickersFaltantes = ativos
+                .Where(a => !cotacoesObtidas.ContainsKey(MarketDataService.NormalizarTickerParaMercado(a.Ticker)))
+                .ToList();
+
+            var erroDeCota = motivoFalha != null && (
+                motivoFalha.Contains("Limite", StringComparison.OrdinalIgnoreCase) ||
+                motivoFalha.Contains("MONTHLY_LIMIT", StringComparison.OrdinalIgnoreCase) ||
+                motivoFalha.Contains("Too Many Requests", StringComparison.OrdinalIgnoreCase));
+
+            if (tickersFaltantes.Count > 0 && !erroDeCota)
+            {
+                await Parallel.ForEachAsync(
+                    tickersFaltantes,
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = MaximoConsultasSimultaneas,
+                        CancellationToken = cancellationToken
+                    },
+                    async (ativo, token) =>
+                    {
+                        try
                         {
-                            variacao = (cotacao.RegularMarketPrice - cotacao.RegularMarketOpen)
-                                / cotacao.RegularMarketOpen * 100m;
-                        }
-
-                        var persistiu = await _ativoRepository.AtualizarCotacaoAsync(
-                            ativo.Id,
-                            Math.Round(cotacao.RegularMarketPrice, 2),
-                            Math.Round(variacao, 4),
-                            ativo.DividendYield);
-
-                        if (persistiu)
-                        {
-                            Interlocked.Increment(ref atualizados);
-                            if (_historicoRepository != null)
+                            var cotacao = await _marketData.ObterDadosCompletosAsync(ativo.Ticker, token);
+                            if (cotacao.RegularMarketPrice > 0)
                             {
-                                await SalvarHistoricoCotacaoAsync(ativo, cotacao, variacao, token);
+                                lock (cotacoesObtidas)
+                                {
+                                    cotacoesObtidas[MarketDataService.NormalizarTickerParaMercado(ativo.Ticker)] = cotacao;
+                                }
                             }
                         }
-                        else
+                        catch (Exception ex)
                         {
-                            falhas.Add(ativo.Ticker);
+                            if (motivoFalha == null && ex is MarketDataException)
+                            {
+                                motivoFalha = ex.Message;
+                            }
+                        }
+                    });
+            }
+
+            // 3. Aplica as cotações obtidas aos ativos da base de dados
+            foreach (var ativo in ativos)
+            {
+                var tickerNorm = MarketDataService.NormalizarTickerParaMercado(ativo.Ticker);
+                if (cotacoesObtidas.TryGetValue(tickerNorm, out var cotacao) && cotacao.RegularMarketPrice > 0)
+                {
+                    var variacao = cotacao.RegularMarketChangePercent;
+                    if (variacao == 0 && cotacao.RegularMarketOpen > 0)
+                    {
+                        variacao = (cotacao.RegularMarketPrice - cotacao.RegularMarketOpen)
+                            / cotacao.RegularMarketOpen * 100m;
+                    }
+
+                    var persistiu = await _ativoRepository.AtualizarCotacaoAsync(
+                        ativo.Id,
+                        Math.Round(cotacao.RegularMarketPrice, 2),
+                        Math.Round(variacao, 4),
+                        ativo.DividendYield);
+
+                    if (persistiu)
+                    {
+                        atualizados++;
+                        if (_historicoRepository != null)
+                        {
+                            await SalvarHistoricoCotacaoAsync(ativo, cotacao, variacao, cancellationToken);
                         }
                     }
-                    catch (OperationCanceledException) when (token.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception ex)
+                    else
                     {
                         falhas.Add(ativo.Ticker);
-                        _logger.LogWarning(ex, "Falha ao atualizar {Ticker}; valor anterior preservado.", ativo.Ticker);
                     }
-                });
+                }
+                else
+                {
+                    falhas.Add(ativo.Ticker);
+                }
+            }
 
             var resultado = new AtualizacaoCotacoesDto(
                 ativos.Count,
                 atualizados,
                 falhas.OrderBy(ticker => ticker).ToArray(),
-                DateTimeOffset.UtcNow);
+                DateTimeOffset.UtcNow,
+                motivoFalha);
 
             _logger.LogInformation(
                 "Cotações consultadas sob demanda: {Atualizados}/{Total}; falhas: {Falhas}.",

@@ -149,10 +149,14 @@ export const AppWrapper: React.FC = () => {
     await carregarDados();
   };
 
-  const handleAtualizarPrecos = async (): Promise<AtualizacaoCotacoes> => {
+  const handleAtualizarPrecos = async (tickersEspecificos?: string[]): Promise<AtualizacaoCotacoes> => {
     setCarregandoPrecos(true);
     try {
-      const resultado = await InvestirApi.atualizarCotacoes();
+      const tickersParaAtualizar = tickersEspecificos && tickersEspecificos.length > 0
+        ? tickersEspecificos
+        : posicoes.filter((p) => p.quantidadeCustodia > 0).map((p) => p.ticker);
+
+      const resultado = await InvestirApi.atualizarCotacoes(tickersParaAtualizar.length > 0 ? tickersParaAtualizar : undefined);
       const [resumoData, posicoesData, ativosData] = await Promise.all([
         InvestirApi.getResumo(),
         InvestirApi.getPosicoes(),

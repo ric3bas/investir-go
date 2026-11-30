@@ -1,3 +1,4 @@
+using InvestirGo.API.Application.Interfaces;
 using InvestirGo.API.Infrastructure.Services;
 
 namespace InvestirGo.API.Infrastructure.BackgroundJobs;
@@ -5,28 +6,57 @@ namespace InvestirGo.API.Infrastructure.BackgroundJobs;
 public sealed class CotacaoBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<CotacaoBackgroundService> _logger;
 
-    public CotacaoBackgroundService(IServiceProvider serviceProvider, ILogger<CotacaoBackgroundService> logger)
-    { _serviceProvider = serviceProvider; _logger = logger; }
+    public CotacaoBackgroundService(
+        IServiceProvider serviceProvider,
+        IConfiguration configuration,
+        ILogger<CotacaoBackgroundService> logger)
+    {
+        _serviceProvider = serviceProvider;
+        _configuration = configuration;
+        _logger = logger;
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var intervaloMinutos = _configuration.GetValue("MarketData:BackgroundIntervalMinutes", 240);
+        if (intervaloMinutos <= 0)
+        {
+            _logger.LogInformation("Sincronização em background de cotações desativada por configuração.");
+            return;
+        }
+
+        var intervalo = TimeSpan.FromMinutes(intervaloMinutos);
         var primeiraExecucao = true;
+
         while (!stoppingToken.IsCancellationRequested)
         {
             var agora = BrazilMarketClock.Now;
             if (!primeiraExecucao && !MercadoEmHorarioDeAtualizacao(agora))
             {
-                await Task.Delay(TimeSpan.FromMinutes(30), stoppingToken);
+                await Task.Delay(intervalo, stoppingToken);
                 continue;
             }
             primeiraExecucao = false;
             try
             {
                 using var scope = _serviceProvider.CreateScope();
+                var operacaoRepo = scope.ServiceProvider.GetRequiredService<IOperacaoRepository>();
                 var cotacaoService = scope.ServiceProvider.GetRequiredService<CotacaoAtualizacaoService>();
-                await cotacaoService.AtualizarAsync(cancellationToken: stoppingToken);
+
+                var operacoes = await operacaoRepo.ObterTodasAsync();
+                var tickersCarteira = operacoes
+                    .Where(o => !string.IsNullOrWhiteSpace(o.Ticker))
+                    .Select(o => o.Ticker.Trim().ToUpperInvariant())
+                    .Distinct()
+                    .ToList();
+
+                if (tickersCarteira.Count > 0)
+                {
+                    await cotacaoService.AtualizarAsync(tickersCarteira, cancellationToken: stoppingToken);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -34,11 +64,9 @@ public sealed class CotacaoBackgroundService : BackgroundService
             }
             catch (Exception ex)
             {
-                // Uma indisponibilidade transitória do banco ou da rede não deve
-                // encerrar o host inteiro. A próxima rodada tentará novamente.
-                _logger.LogError(ex, "Falha geral na atualização de cotações; nova tentativa em 30 minutos.");
+                _logger.LogError(ex, "Falha geral na atualização de cotações; nova tentativa em {Intervalo}.", intervalo);
             }
-            await Task.Delay(TimeSpan.FromMinutes(30), stoppingToken);
+            await Task.Delay(intervalo, stoppingToken);
         }
     }
 

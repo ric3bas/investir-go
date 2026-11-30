@@ -321,14 +321,35 @@ public static class ApiEndpoints
         }).WithTags("Ativos").RequireAuthorization();
 
         group.MapPost("/ativos/atualizar-cotacoes", async (
+            AtualizarCotacoesRequestDto? request,
             CotacaoAtualizacaoService cotacaoService,
+            ICarteiraService carteiraService,
+            ICurrentUserService currentUser,
             CancellationToken cancellationToken) =>
         {
-            var resultado = await cotacaoService.AtualizarAsync(cancellationToken: cancellationToken);
+            IEnumerable<string>? tickersParaAtualizar = request?.Tickers;
+
+            // Se nenhum ticker for especificado, filtra automaticamente apenas os ativos em custódia na carteira
+            if (tickersParaAtualizar == null || !tickersParaAtualizar.Any())
+            {
+                var posicoes = await carteiraService.ObterPosicoesAsync(currentUser.UserId);
+                var tickersCustodia = posicoes
+                    .Where(p => p.QuantidadeCustodia > 0)
+                    .Select(p => p.Ticker)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                if (tickersCustodia.Count > 0)
+                {
+                    tickersParaAtualizar = tickersCustodia;
+                }
+            }
+
+            var resultado = await cotacaoService.AtualizarAsync(tickersParaAtualizar, cancellationToken: cancellationToken);
             if (resultado.TotalConsultados > 0 && resultado.Atualizados == 0)
             {
                 return Results.Problem(
-                    detail: "A fonte de mercado não atualizou nenhum ativo. Os valores anteriores foram preservados.",
+                    detail: resultado.MotivoFalha ?? "A fonte de mercado não atualizou nenhum ativo. Os valores anteriores foram preservados.",
                     statusCode: StatusCodes.Status502BadGateway,
                     title: "Cotações indisponíveis");
             }

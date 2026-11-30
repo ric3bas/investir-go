@@ -32,9 +32,50 @@ public sealed class MarketDataService
 
     public async Task<BrapiResult> ObterDadosCompletosAsync(string ticker, CancellationToken cancellationToken = default)
     {
-        var resposta = await ConsultarAsync(ticker, null, cancellationToken);
+        var tickerNormalizado = NormalizarTickerParaMercado(ticker);
+        var resposta = await ConsultarAsync(tickerNormalizado, null, cancellationToken);
         return resposta.Results?.FirstOrDefault()
             ?? throw new MarketDataException($"A fonte de mercado não retornou dados para {ticker.ToUpperInvariant()}.");
+    }
+
+    public async Task<List<BrapiResult>> ObterDadosLoteAsync(
+        IEnumerable<string> tickers,
+        CancellationToken cancellationToken = default)
+    {
+        var lista = tickers
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Select(NormalizarTickerParaMercado)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (lista.Count == 0) return [];
+
+        var resultados = new List<BrapiResult>();
+        const int tamanhoLote = 15;
+
+        for (int i = 0; i < lista.Count; i += tamanhoLote)
+        {
+            var lote = lista.Skip(i).Take(tamanhoLote);
+            var queryTickers = string.Join(",", lote);
+            var resposta = await ConsultarAsync(queryTickers, null, cancellationToken);
+            if (resposta.Results != null)
+            {
+                resultados.AddRange(resposta.Results);
+            }
+        }
+
+        return resultados;
+    }
+
+    public static string NormalizarTickerParaMercado(string ticker)
+    {
+        var t = ticker.Trim().ToUpperInvariant();
+        // Ações fracionárias da B3 (ex.: TAEE4F, BBAS3F, PETR4F) usam a mesma cotação do lote padrão sem o 'F'
+        if (t.Length == 6 && t.EndsWith('F') && char.IsDigit(t[4]))
+        {
+            return t[..5];
+        }
+        return t;
     }
 
     public async Task<BrapiResult> ObterIbovespaComHistoricoAsync(CancellationToken cancellationToken = default)
@@ -80,6 +121,14 @@ public sealed class MarketDataService
                         {
                             var ativo = await _ativoRepository.ObterPorTickerAsync(tickerNormalizado);
                             ativoId = ativo?.Id ?? 0;
+                            if (ativo != null)
+                            {
+                                await _ativoRepository.AtualizarCotacaoAsync(
+                                    ativo.Id,
+                                    Math.Round(cotacao.RegularMarketPrice, 2),
+                                    Math.Round(cotacao.RegularMarketChangePercent, 4),
+                                    ativo.DividendYield);
+                            }
                         }
 
                         var pontosDbNovos = pontosMercado.Select(ponto =>
@@ -198,6 +247,14 @@ public sealed class MarketDataService
                     {
                         var ativo = await _ativoRepository.ObterPorTickerAsync(tickerNormalizado);
                         ativoId = ativo?.Id ?? 0;
+                        if (ativo != null && resultadoMercado.RegularMarketPrice > 0)
+                        {
+                            await _ativoRepository.AtualizarCotacaoAsync(
+                                ativo.Id,
+                                Math.Round(resultadoMercado.RegularMarketPrice, 2),
+                                Math.Round(resultadoMercado.RegularMarketChangePercent, 4),
+                                ativo.DividendYield);
+                        }
                     }
 
                     var pontosParaSalvar = new List<HistoricoCotacao>();

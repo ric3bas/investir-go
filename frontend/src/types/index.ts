@@ -17,6 +17,7 @@ export interface AtualizacaoCotacoes {
   atualizados: number;
   falhas: string[];
   consultadoEm: string;
+  motivoFalha?: string;
 }
 
 export interface OperacaoB3PreviaItem {
