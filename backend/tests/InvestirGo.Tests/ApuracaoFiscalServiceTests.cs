@@ -23,6 +23,23 @@ public sealed class ApuracaoFiscalServiceTests
     }
 
     [Fact]
+    public async Task PagamentoRegistradoApareceNaCompetenciaComSuaData()
+    {
+        var operacoes = new TestOperacaoRepository();
+        await operacoes.CriarAsync(Op(1, "COMPRA", new DateTime(2026, 1, 2), 1_000, 98m));
+        await operacoes.CriarAsync(Op(2, "VENDA", new DateTime(2026, 2, 2), 1_000, 100m));
+        var pagamentos = new TestDarfPagamentoRepository();
+        await pagamentos.RegistrarAsync(Usuario, 2026, 2, new DateTime(2026, 3, 27));
+
+        var service = new ApuracaoFiscalService(operacoes, pagamentos);
+        var fevereiro = (await service.CalcularAsync(Usuario, 2026)).Meses.Single(m => m.Mes == 2);
+
+        Assert.True(fevereiro.Pago);
+        Assert.Equal(new DateTime(2026, 3, 27), fevereiro.DataPagamento);
+        Assert.Equal("Pago", fevereiro.Situacao);
+    }
+
+    [Fact]
     public async Task UmCentavoAcimaDoLimiteTornaLucroTributavel()
     {
         var service = await CriarServiceAsync(

@@ -12,6 +12,7 @@ import {
   NoticiaAtivo,
   ApuracaoFiscal,
   DarfEncargos,
+  DarfPagamento,
   AtualizacaoCotacoes,
   MercadoPainel,
   ImportacaoB3Previa,
@@ -54,6 +55,15 @@ export const InvestirApi = {
       params: { valorPrincipal, vencimento, dataPagamento },
     });
     return data;
+  },
+
+  registrarPagamentoDarf: async (ano: number, mes: number): Promise<DarfPagamento> => {
+    const { data } = await authClient.put(`/fiscal/darf-pagamentos/${ano}/${mes}`);
+    return data;
+  },
+
+  removerPagamentoDarf: async (ano: number, mes: number): Promise<void> => {
+    await authClient.delete(`/fiscal/darf-pagamentos/${ano}/${mes}`);
   },
 
   getPainelMercado: async (forcar = false): Promise<MercadoPainel> => {

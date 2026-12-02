@@ -172,7 +172,20 @@ public static class DatabaseInitializer
             CREATE INDEX IF NOT EXISTS idx_proventos_ativo_data ON inv.proventos(ativo_id, data_pagamento);
             CREATE INDEX IF NOT EXISTS idx_proventos_user_id ON inv.proventos(user_id);
 
-            -- 10. Histórico de Cotações para Gráficos
+            -- 10. Pagamentos de DARF por competência
+            CREATE TABLE IF NOT EXISTS inv.darf_pagamentos (
+                id BIGSERIAL PRIMARY KEY,
+                user_id UUID NOT NULL REFERENCES inv.users(id) ON DELETE CASCADE,
+                ano INT NOT NULL CHECK (ano BETWEEN 2000 AND 2100),
+                mes SMALLINT NOT NULL CHECK (mes BETWEEN 1 AND 12),
+                data_pagamento DATE NOT NULL,
+                created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (user_id, ano, mes)
+            );
+            CREATE INDEX IF NOT EXISTS idx_darf_pagamentos_user_ano
+                ON inv.darf_pagamentos(user_id, ano);
+
+            -- 11. Histórico de Cotações para Gráficos
             CREATE TABLE IF NOT EXISTS inv.ativo_historico_cotacoes (
                 id BIGSERIAL PRIMARY KEY,
                 ativo_id INT NOT NULL REFERENCES inv.ativos(id) ON DELETE CASCADE,

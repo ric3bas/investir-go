@@ -75,6 +75,50 @@ public static class ApiEndpoints
             return Results.Ok(resultado);
         }).WithTags("Fiscal").RequireAuthorization();
 
+        group.MapPut("/fiscal/darf-pagamentos/{ano:int}/{mes:int}", async (
+            int ano,
+            int mes,
+            IApuracaoFiscalService fiscalService,
+            IDarfPagamentoRepository pagamentoRepository,
+            ICurrentUserService currentUser) =>
+        {
+            if (ano is < 2000 or > 2100 || mes is < 1 or > 12)
+                return Results.BadRequest(new { message = "Competência de DARF inválida." });
+            if (!currentUser.UserId.HasValue)
+                return Results.Unauthorized();
+
+            var apuracao = await fiscalService.CalcularAsync(currentUser.UserId.Value, ano);
+            var mesApurado = apuracao.Meses.SingleOrDefault(item => item.Mes == mes);
+            if (mesApurado is null || !mesApurado.DarfDevido)
+                return Results.BadRequest(new { message = "Esta competência não possui DARF a pagar." });
+
+            var pagamento = await pagamentoRepository.RegistrarAsync(
+                currentUser.UserId.Value,
+                ano,
+                mes,
+                BrazilMarketClock.Now.Date);
+
+            return Results.Ok(new DarfPagamentoDto(
+                pagamento.Ano,
+                pagamento.Mes,
+                pagamento.DataPagamento));
+        }).WithTags("Fiscal").RequireAuthorization();
+
+        group.MapDelete("/fiscal/darf-pagamentos/{ano:int}/{mes:int}", async (
+            int ano,
+            int mes,
+            IDarfPagamentoRepository pagamentoRepository,
+            ICurrentUserService currentUser) =>
+        {
+            if (ano is < 2000 or > 2100 || mes is < 1 or > 12)
+                return Results.BadRequest(new { message = "Competência de DARF inválida." });
+            if (!currentUser.UserId.HasValue)
+                return Results.Unauthorized();
+
+            await pagamentoRepository.ExcluirAsync(currentUser.UserId.Value, ano, mes);
+            return Results.NoContent();
+        }).WithTags("Fiscal").RequireAuthorization();
+
         // ----------------- OPERAÇÕES (COMPRAS & VENDAS) -----------------
         group.MapGet("/operacoes", async (string? ticker, string? tipo, IOperacaoRepository operacaoRepo, ICurrentUserService currentUser) =>
         {

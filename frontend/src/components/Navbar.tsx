@@ -90,7 +90,6 @@ export const Sidebar: React.FC<NavigationProps> = ({
     logout,
   } = useAuth();
   const { esconderValores, toggleEsconderValores, formatarValor } = usePrivacy();
-  const dolar = useCotacaoDolar();
 
   const [menuAberto, setMenuAberto] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -134,31 +133,6 @@ export const Sidebar: React.FC<NavigationProps> = ({
                 B3 Online
               </span>
             </div>
-          </div>
-        </div>
-
-        {/* Cotação do Dólar Comercial Sempre Visível */}
-        <div
-          className="p-2.5 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex items-center justify-between text-xs font-mono shadow-sm"
-          title={`Dólar Comercial (USD/BRL): R$ ${dolar.cotacao.toFixed(2)} (${dolar.variacao >= 0 ? '+' : ''}${dolar.variacao.toFixed(2)}%) • Mín: R$ ${dolar.minima.toFixed(2)} | Máx: R$ ${dolar.maxima.toFixed(2)}`}
-        >
-          <div className="flex items-center gap-1.5 text-slate-300">
-            <div className="w-5 h-5 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-[11px]">
-              $
-            </div>
-            <span className="font-semibold text-slate-300 text-[11px]">Dólar USD</span>
-          </div>
-          <div className="flex items-center gap-1.5 font-bold">
-            <span className="text-white font-extrabold font-mono">
-              {dolar.cotacao > 0 ? `R$ ${dolar.cotacao.toFixed(2)}` : '—'}
-            </span>
-            <span
-              className={`text-[10px] ${dolar.variacao >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                }`}
-            >
-              {dolar.variacao >= 0 ? '+' : ''}
-              {dolar.variacao.toFixed(2)}%
-            </span>
           </div>
         </div>
 
@@ -383,9 +357,9 @@ export const TopHeader: React.FC<NavigationProps> = ({
           </div>
         </div>
 
-        {/* Lado Direito: Cotação Dólar Sempre Visível (à esquerda do tema), Tema, Privacidade & Ações */}
+        {/* Lado Direito: Cotação Dólar, Tema, Privacidade & Ações */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* Cotação do Dólar Comercial - Sempre Visível no Mobile e Desktop */}
+          {/* Indicador único do Dólar Comercial, compartilhado por mobile e desktop */}
           <div
             onClick={handleAtualizarDolar}
             className="flex items-center gap-1 sm:gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06] px-2 py-1 sm:px-2.5 sm:py-1.5 font-mono text-xs shadow-sm transition cursor-pointer select-none"

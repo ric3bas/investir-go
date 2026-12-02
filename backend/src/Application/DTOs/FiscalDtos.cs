@@ -60,7 +60,11 @@ public sealed record ApuracaoFiscalMensalDto(
     string Situacao,
     IReadOnlyList<ApuracaoFiscalClasseMensalDto> Classes,
     IReadOnlyList<ApuracaoFiscalAtivoDto> Ativos
-);
+)
+{
+    public bool Pago { get; init; }
+    public DateTime? DataPagamento { get; init; }
+}
 
 public sealed record ApuracaoFiscalClasseMensalDto(
     string Codigo,
@@ -104,4 +108,10 @@ public sealed record DarfSelicMesDto(
     string Competencia,
     decimal TaxaPercentual,
     string Descricao
+);
+
+public sealed record DarfPagamentoDto(
+    int Ano,
+    int Mes,
+    DateTime DataPagamento
 );

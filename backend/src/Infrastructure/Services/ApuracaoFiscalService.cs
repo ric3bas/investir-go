@@ -8,7 +8,9 @@ namespace InvestirGo.API.Infrastructure.Services;
 /// Memória de cálculo fiscal baseada exclusivamente nos lançamentos do usuário.
 /// Não substitui a apuração oficial da Receita Federal/ReVar nem a nota de corretagem.
 /// </summary>
-public sealed class ApuracaoFiscalService(IOperacaoRepository operacaoRepository) : IApuracaoFiscalService
+public sealed class ApuracaoFiscalService(
+    IOperacaoRepository operacaoRepository,
+    IDarfPagamentoRepository? darfPagamentoRepository = null) : IApuracaoFiscalService
 {
     private const decimal LimiteIsencao = 20_000m;
     private const decimal AliquotaComum = 0.15m;
@@ -85,6 +87,25 @@ public sealed class ApuracaoFiscalService(IOperacaoRepository operacaoRepository
 
         var primeiroAno = operacoes.Count > 0 ? Math.Min(operacoes.Min(o => o.DataOperacao.Year), ano) : ano;
         var avaliados = AvaliarMeses(primeiroAno, ano, mesesBrutos);
+        var mesesDoAno = avaliados.Where(m => m.Ano == ano).ToList();
+
+        if (darfPagamentoRepository is not null)
+        {
+            var pagamentos = (await darfPagamentoRepository.ObterPorAnoAsync(userId, ano))
+                .ToDictionary(p => p.Mes);
+            mesesDoAno = mesesDoAno.Select(mes =>
+            {
+                if (!pagamentos.TryGetValue(mes.Mes, out var pagamento))
+                    return mes;
+
+                return mes with
+                {
+                    Pago = true,
+                    DataPagamento = pagamento.DataPagamento.Date,
+                    Situacao = "Pago"
+                };
+            }).ToList();
+        }
 
         return new ApuracaoFiscalResponseDto(
             ano,
@@ -94,7 +115,7 @@ public sealed class ApuracaoFiscalService(IOperacaoRepository operacaoRepository
             RegraFiscal.Todas.Select(r => new MatrizFiscalClasseDto(
                 r.Codigo, r.Rotulo, r.AliquotaComum, r.AliquotaDayTrade,
                 r.Isencao, r.GrupoPrejuizo, r.Calculavel)).ToList(),
-            avaliados.Where(m => m.Ano == ano).ToList(),
+            mesesDoAno,
             alertas.OrderBy(a => a).ToList());
     }
 

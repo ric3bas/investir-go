@@ -34,6 +34,13 @@ public interface IProventoRepository
     Task<decimal> ObterTotalProventosAsync(Guid? userId = null);
 }
 
+public interface IDarfPagamentoRepository
+{
+    Task<IReadOnlyList<DarfPagamento>> ObterPorAnoAsync(Guid userId, int ano);
+    Task<DarfPagamento> RegistrarAsync(Guid userId, int ano, int mes, DateTime dataPagamento);
+    Task<bool> ExcluirAsync(Guid userId, int ano, int mes);
+}
+
 public interface IHistoricoCotacaoRepository
 {
     Task SalvarPontoAsync(HistoricoCotacao ponto, CancellationToken cancellationToken = default);

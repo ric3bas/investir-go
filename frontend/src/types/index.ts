@@ -193,6 +193,8 @@ export interface ApuracaoFiscalMensal {
   acoesIsentas: boolean;
   ouroIsento: boolean;
   darfDevido: boolean;
+  pago: boolean;
+  dataPagamento: string | null;
   situacao: string;
   classes: ApuracaoFiscalClasseMensal[];
   ativos: ApuracaoFiscalAtivo[];
@@ -248,6 +250,12 @@ export interface DarfEncargos {
   valorTotal: number;
   selicOficialObtida: boolean;
   mesesSelic: DarfSelicMes[];
+}
+
+export interface DarfPagamento {
+  ano: number;
+  mes: number;
+  dataPagamento: string;
 }
 
 // ------------------- HISTÓRICO E GRÁFICOS (ATÉ 5 ANOS) -------------------

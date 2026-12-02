@@ -57,7 +57,9 @@ const mensagemErroFiscal = (erro: unknown) => {
 };
 
 const StatusBadge: React.FC<{ mes: ApuracaoFiscalMensal }> = ({ mes }) => {
-  const classe = mes.darfDevido
+  const classe = mes.pago
+    ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200'
+    : mes.darfDevido
     ? 'border-amber-400/25 bg-amber-400/10 text-amber-200'
     : mes.saldoAbaixoMinimo > 0
       ? 'border-cyan-400/20 bg-cyan-400/10 text-cyan-200'
@@ -75,6 +77,8 @@ export const FiscalTab: React.FC = () => {
   const [versao, setVersao] = useState(0);
   const [ativoAtualizando, setAtivoAtualizando] = useState<number | null>(null);
   const [explicativoAberto, setExplicativoAberto] = useState(false);
+  const [pagamentoAtualizando, setPagamentoAtualizando] = useState(false);
+  const [erroPagamento, setErroPagamento] = useState<string | null>(null);
   const { esconderValores } = usePrivacy();
 
   useEffect(() => {
@@ -113,6 +117,51 @@ export const FiscalTab: React.FC = () => {
       setErro('Não foi possível atualizar a classe fiscal do ativo.');
     } finally {
       setAtivoAtualizando(null);
+    }
+  };
+
+  const marcarDarfComoPago = async (item: ApuracaoFiscalMensal) => {
+    setPagamentoAtualizando(true);
+    setErroPagamento(null);
+    try {
+      const pagamento = await InvestirApi.registrarPagamentoDarf(item.ano, item.mes);
+      setApuracao((atual) => atual ? {
+        ...atual,
+        meses: atual.meses.map((mesAtual) => mesAtual.mes === item.mes ? {
+          ...mesAtual,
+          pago: true,
+          dataPagamento: pagamento.dataPagamento,
+          situacao: 'Pago',
+        } : mesAtual),
+      } : atual);
+    } catch (erroPagamentoDarf) {
+      const detalhe = axios.isAxiosError<{ message?: string }>(erroPagamentoDarf)
+        ? erroPagamentoDarf.response?.data?.message
+        : null;
+      setErroPagamento(detalhe || 'Não foi possível registrar o pagamento do DARF.');
+    } finally {
+      setPagamentoAtualizando(false);
+    }
+  };
+
+  const desfazerPagamentoDarf = async (item: ApuracaoFiscalMensal) => {
+    setPagamentoAtualizando(true);
+    setErroPagamento(null);
+    try {
+      await InvestirApi.removerPagamentoDarf(item.ano, item.mes);
+      setApuracao((atual) => atual ? {
+        ...atual,
+        meses: atual.meses.map((mesAtual) => mesAtual.mes === item.mes ? {
+          ...mesAtual,
+          pago: false,
+          dataPagamento: null,
+          situacao: 'DARF estimado',
+        } : mesAtual),
+      } : atual);
+    } catch {
+      setErroPagamento('Não foi possível desfazer o registro de pagamento.');
+    } finally {
+      setPagamentoAtualizando(false);
     }
   };
 
@@ -160,8 +209,8 @@ export const FiscalTab: React.FC = () => {
             <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-emerald-500/[0.08] blur-3xl" />
             <div className="relative grid items-start gap-4 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
               <div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-400"><ReceiptText className="h-4 w-4 text-emerald-300" /> DARF estimado · {mes.competencia}</div>
-                <p className={`mt-3 font-mono text-3xl font-black tabular-nums sm:text-5xl ${mes.darfDevido ? 'text-amber-200' : 'text-emerald-300'}`}>{moeda(mes.darfEstimado)}</p>
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-400"><ReceiptText className="h-4 w-4 text-emerald-300" /> {mes.pago ? 'DARF pago' : 'DARF estimado'} · {mes.competencia}</div>
+                <p className={`mt-3 font-mono text-3xl font-black tabular-nums sm:text-5xl ${mes.darfDevido && !mes.pago ? 'text-amber-200' : 'text-emerald-300'}`}>{moeda(mes.darfEstimado)}</p>
                 <div className="mt-3 flex items-center gap-2 flex-wrap">
                   <StatusBadge mes={mes} />
                   <button
@@ -178,6 +227,37 @@ export const FiscalTab: React.FC = () => {
                     <span>{explicativoAberto ? 'Fechar explicativo' : `Explicativo de ${mes.competencia}`}</span>
                   </button>
                 </div>
+                {mes.darfDevido && (
+                  <div className="mt-4">
+                    {mes.pago && mes.dataPagamento ? (
+                      <div className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.08] px-3 py-2 text-xs text-emerald-100 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
+                        <span className="inline-flex items-center gap-2 font-semibold">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                          Pago em <strong className="font-mono tabular-nums text-white">{dataBrasileira(mes.dataPagamento)}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => desfazerPagamentoDarf(mes)}
+                          disabled={pagamentoAtualizando}
+                          className="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300/75 transition hover:bg-emerald-300/10 hover:text-emerald-200 disabled:cursor-wait disabled:opacity-50"
+                        >
+                          Desfazer
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => marcarDarfComoPago(mes)}
+                        disabled={pagamentoAtualizando}
+                        className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.09] px-3.5 py-2 text-xs font-bold text-emerald-200 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300/50 hover:bg-emerald-400/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {pagamentoAtualizando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                        {pagamentoAtualizando ? 'Registrando pagamento...' : 'Marcar como pago hoje'}
+                      </button>
+                    )}
+                    {erroPagamento && <p role="alert" className="mt-2 text-xs text-rose-300">{erroPagamento}</p>}
+                  </div>
+                )}
               </div>
               <div className="w-fit rounded-2xl border border-white/[0.07] bg-black/20 px-4 py-3 text-left min-[480px]:text-right">
                 <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Código da receita</span>
@@ -243,17 +323,16 @@ export const FiscalTab: React.FC = () => {
               onClick={() => {
                 setMesSelecionado(item.mes);
                 setExplicativoAberto(true);
+                setErroPagamento(null);
               }}
-              className={`group min-h-20 rounded-2xl border px-3 py-3 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${ativo ? 'border-emerald-400/40 bg-emerald-400/[0.09] shadow-[0_1px_0_rgba(255,255,255,0.06)_inset]' : 'border-white/[0.06] bg-[#090e18] hover:-translate-y-0.5 hover:border-white/[0.14]'}`}
+              className={`group min-h-20 rounded-2xl border px-3 py-3 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${ativo ? 'border-emerald-400/40 bg-emerald-400/[0.09] shadow-[0_1px_0_rgba(255,255,255,0.06)_inset]' : item.pago ? 'border-emerald-400/20 bg-emerald-400/[0.035] hover:-translate-y-0.5 hover:border-emerald-400/35' : 'border-white/[0.06] bg-[#090e18] hover:-translate-y-0.5 hover:border-white/[0.14]'}`}
             >
               <div className="flex items-center justify-between">
                 <span className={`text-[10px] font-black tracking-[0.14em] ${ativo ? 'text-emerald-300' : 'text-slate-500'}`}>{mesesCurtos[item.mes - 1]}</span>
-                {ativo && (
-                  <span className="text-[9px] font-semibold text-emerald-400/90 hidden sm:inline">ativo</span>
-                )}
+                {(item.pago || ativo) && <span className="hidden text-[9px] font-semibold text-emerald-400/90 sm:inline">{item.pago ? 'pago' : 'ativo'}</span>}
               </div>
-              <span className={`mt-2 block h-1.5 w-1.5 rounded-full ${item.darfDevido ? 'bg-amber-300' : movimento ? 'bg-emerald-300' : 'bg-slate-700'}`} />
-              <span className="mt-2 block truncate font-mono text-[10px] tabular-nums text-slate-400">{item.darfDevido ? moeda(item.darfEstimado) : movimento ? 'apurado' : 'sem eventos'}</span>
+              <span className={`mt-2 block h-1.5 w-1.5 rounded-full ${item.pago ? 'bg-emerald-300' : item.darfDevido ? 'bg-amber-300' : movimento ? 'bg-emerald-300' : 'bg-slate-700'}`} />
+              <span className={`mt-2 block truncate font-mono text-[10px] tabular-nums ${item.pago ? 'text-emerald-300/80' : 'text-slate-400'}`}>{item.pago && item.dataPagamento ? `pago ${dataBrasileira(item.dataPagamento).slice(0, 5)}` : item.darfDevido ? moeda(item.darfEstimado) : movimento ? 'apurado' : 'sem eventos'}</span>
             </button>
           );
         })}
@@ -391,12 +470,17 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
     const d = String(agora.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
   }, []);
+  const dataPagamentoRegistrada = mes.dataPagamento?.split('T')[0] ?? null;
 
-  const [dataPagamentoSimulada, setDataPagamentoSimulada] = useState(hojeIso);
+  const [dataPagamentoSimulada, setDataPagamentoSimulada] = useState(dataPagamentoRegistrada ?? hojeIso);
   const [encargos, setEncargos] = useState<DarfEncargos | null>(null);
   const [carregandoEncargos, setCarregandoEncargos] = useState(false);
 
   const estaVencido = mes.darfDevido && dataPagamentoSimulada > vencimentoIso;
+
+  useEffect(() => {
+    setDataPagamentoSimulada(dataPagamentoRegistrada ?? hojeIso);
+  }, [mes.ano, mes.mes, dataPagamentoRegistrada, hojeIso]);
 
   useEffect(() => {
     if (!mes.darfDevido || dataPagamentoSimulada <= vencimentoIso) {
@@ -568,7 +652,7 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
               )}
               <tr className="bg-white/[0.05] font-bold">
                 <td className="py-3 px-3 text-white text-sm">Total Final para DARF</td>
-                <td className="py-3 px-3 text-center text-slate-200">{mes.darfDevido ? 'Guia Devida' : 'Sem DARF a pagar'}</td>
+                <td className="py-3 px-3 text-center text-slate-200">{mes.pago && mes.dataPagamento ? `Pago em ${dataBrasileira(mes.dataPagamento)}` : mes.darfDevido ? 'Guia Devida' : 'Sem DARF a pagar'}</td>
                 <td className={`py-3 px-3 text-right font-mono text-base ${mes.darfDevido ? 'text-amber-300 font-black' : 'text-emerald-400'}`}>
                   {moeda(mes.darfEstimado)}
                 </td>
@@ -591,7 +675,7 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
         </div>
       )}
 
-      {/* 4. Como Pagar o DARF */}
+      {/* 4. Pagamento do DARF */}
       {mes.darfDevido && (
         <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 sm:p-5 space-y-4">
           <div className="flex items-center gap-3">
@@ -600,10 +684,12 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
             </div>
             <div>
               <h4 className="text-sm sm:text-base font-black text-white">
-                Como gerar e pagar esse DARF
+                {mes.pago ? 'Dados do DARF pago' : 'Como gerar e pagar esse DARF'}
               </h4>
               <p className="text-xs text-slate-200 mt-0.5">
-                Utilize os dados oficiais abaixo para quitar no app do seu banco ou emitir guia com PIX.
+                {mes.pago && mes.dataPagamento
+                  ? `Pagamento registrado em ${dataBrasileira(mes.dataPagamento)}. Os dados permanecem disponíveis para conferência.`
+                  : 'Utilize os dados oficiais abaixo para quitar no app do seu banco ou emitir guia com PIX.'}
               </p>
             </div>
           </div>
@@ -646,9 +732,10 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
                   <input
                     type="date"
                     value={dataPagamentoSimulada}
-                    min={vencimentoIso}
+                    min={mes.pago ? undefined : vencimentoIso}
+                    disabled={mes.pago}
                     onChange={(e) => setDataPagamentoSimulada(e.target.value || hojeIso)}
-                    className="rounded-lg border border-white/[0.15] bg-slate-900 px-2 py-1 font-mono text-xs text-white focus:border-amber-400 focus:outline-none"
+                    className="rounded-lg border border-white/[0.15] bg-slate-900 px-2 py-1 font-mono text-xs text-white focus:border-amber-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
                   />
                 </label>
               </div>

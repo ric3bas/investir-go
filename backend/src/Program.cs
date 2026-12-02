@@ -103,6 +103,7 @@ builder.Services.AddScoped<IAuthRepository, PostgreSqlAuthRepository>();
 builder.Services.AddScoped<IAtivoRepository, AtivoRepository>();
 builder.Services.AddScoped<IOperacaoRepository, OperacaoRepository>();
 builder.Services.AddScoped<IProventoRepository, ProventoRepository>();
+builder.Services.AddScoped<IDarfPagamentoRepository, DarfPagamentoRepository>();
 builder.Services.AddScoped<IHistoricoCotacaoRepository, HistoricoCotacaoRepository>();
 builder.Services.AddScoped<ICarteiraService, CarteiraService>();
 builder.Services.AddScoped<IApuracaoFiscalService, ApuracaoFiscalService>();

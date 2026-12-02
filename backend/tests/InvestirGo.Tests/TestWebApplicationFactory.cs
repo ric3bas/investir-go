@@ -32,9 +32,11 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<IAuthRepository>();
             services.RemoveAll<IRateLimiterService>();
             services.RemoveAll<IOperacaoRepository>();
+            services.RemoveAll<IDarfPagamentoRepository>();
             services.AddSingleton<IAuthRepository, TestAuthRepository>();
             services.AddSingleton<IRateLimiterService, TestRateLimiterService>();
             services.AddSingleton<IOperacaoRepository, TestOperacaoRepository>();
+            services.AddSingleton<IDarfPagamentoRepository, TestDarfPagamentoRepository>();
         });
     }
 }

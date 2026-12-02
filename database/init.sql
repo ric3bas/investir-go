@@ -195,7 +195,22 @@ CREATE INDEX IF NOT EXISTS idx_proventos_ativo_data ON inv.proventos(ativo_id, d
 CREATE INDEX IF NOT EXISTS idx_proventos_user_id ON inv.proventos(user_id);
 
 -- ----------------------------------------------------------------------------
--- 10. Histórico de Cotações para Gráficos (inv.ativo_historico_cotacoes)
+-- 10. Pagamentos de DARF por competência (inv.darf_pagamentos)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inv.darf_pagamentos (
+    id BIGSERIAL PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES inv.users(id) ON DELETE CASCADE,
+    ano INT NOT NULL CHECK (ano BETWEEN 2000 AND 2100),
+    mes SMALLINT NOT NULL CHECK (mes BETWEEN 1 AND 12),
+    data_pagamento DATE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, ano, mes)
+);
+
+CREATE INDEX IF NOT EXISTS idx_darf_pagamentos_user_ano ON inv.darf_pagamentos(user_id, ano);
+
+-- ----------------------------------------------------------------------------
+-- 11. Histórico de Cotações para Gráficos (inv.ativo_historico_cotacoes)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS inv.ativo_historico_cotacoes (
     id BIGSERIAL PRIMARY KEY,
@@ -217,7 +232,7 @@ CREATE INDEX IF NOT EXISTS idx_ativo_historico_ativo ON inv.ativo_historico_cota
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ativo_historico_unique ON inv.ativo_historico_cotacoes(ticker, tipo_ponto, data_hora);
 
 -- ----------------------------------------------------------------------------
--- 11. Notícias e Fatos Relevantes de Mercado (inv.noticias)
+-- 12. Notícias e Fatos Relevantes de Mercado (inv.noticias)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS inv.noticias (
     id VARCHAR(64) PRIMARY KEY,
@@ -236,12 +251,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_noticias_ticker_titulo ON inv.noticias(tic
 CREATE INDEX IF NOT EXISTS idx_noticias_data ON inv.noticias(data_publicacao DESC);
 
 -- ----------------------------------------------------------------------------
--- 12. Limpeza do schema auth legado
+-- 13. Limpeza do schema auth legado
 -- ----------------------------------------------------------------------------
 DROP SCHEMA IF EXISTS auth CASCADE;
 
 -- ----------------------------------------------------------------------------
--- 13. Seed: Top 30 Ativos da Bolsa B3 (15 Ações + 15 FIIs)
+-- 14. Seed: Top 30 Ativos da Bolsa B3 (15 Ações + 15 FIIs)
 -- ----------------------------------------------------------------------------
 INSERT INTO inv.ativos (ticker, nome, tipo, setor, preco_atual, variacao_dia, dividend_yield)
 VALUES
