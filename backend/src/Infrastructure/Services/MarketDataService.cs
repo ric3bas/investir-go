@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using InvestirGo.API.Application.DTOs;
 using InvestirGo.API.Application.Interfaces;
 using InvestirGo.API.Domain.Entities;
@@ -12,12 +13,14 @@ public sealed class MarketDataService
     private readonly string _apiKey;
     private readonly IHistoricoCotacaoRepository? _historicoRepository;
     private readonly IAtivoRepository? _ativoRepository;
+    private readonly IHttpClientFactory? _httpClientFactory;
 
     public MarketDataService(
         HttpClient httpClient,
         IConfiguration configuration,
         IHistoricoCotacaoRepository? historicoRepository = null,
-        IAtivoRepository? ativoRepository = null)
+        IAtivoRepository? ativoRepository = null,
+        IHttpClientFactory? httpClientFactory = null)
     {
         _httpClient = httpClient;
         var baseUrl = configuration["MarketData:BaseUrl"] ?? configuration["BRAPI_BASE_URL"] ?? "https://brapi.dev/api/";
@@ -28,14 +31,36 @@ public sealed class MarketDataService
             ?? throw new InvalidOperationException("MarketData:BrapiKey ou BRAPI_KEY não configurada.");
         _historicoRepository = historicoRepository;
         _ativoRepository = ativoRepository;
+        _httpClientFactory = httpClientFactory;
     }
 
     public async Task<BrapiResult> ObterDadosCompletosAsync(string ticker, CancellationToken cancellationToken = default)
     {
         var tickerNormalizado = NormalizarTickerParaMercado(ticker);
-        var resposta = await ConsultarAsync(tickerNormalizado, null, cancellationToken);
-        return resposta.Results?.FirstOrDefault()
-            ?? throw new MarketDataException($"A fonte de mercado não retornou dados para {ticker.ToUpperInvariant()}.");
+        try
+        {
+            var resposta = await ConsultarAsync(tickerNormalizado, null, cancellationToken);
+            var item = resposta.Results?.FirstOrDefault();
+            if (item != null && item.RegularMarketPrice > 0)
+            {
+                return item;
+            }
+        }
+        catch (Exception) when (_httpClientFactory != null)
+        {
+            // Fallback automático para Yahoo Finance em caso de limite de cota ou indisponibilidade da Brapi
+        }
+
+        if (_httpClientFactory != null)
+        {
+            var yahoo = await ConsultarYahooAsync(tickerNormalizado, "1d", "15m", cancellationToken);
+            if (yahoo != null && yahoo.RegularMarketPrice > 0)
+            {
+                return yahoo;
+            }
+        }
+
+        throw new MarketDataException($"A fonte de mercado não retornou dados para {ticker.ToUpperInvariant()}.");
     }
 
     public async Task<List<BrapiResult>> ObterDadosLoteAsync(
@@ -50,21 +75,67 @@ public sealed class MarketDataService
 
         if (lista.Count == 0) return [];
 
-        var resultados = new List<BrapiResult>();
+        var resultados = new Dictionary<string, BrapiResult>(StringComparer.OrdinalIgnoreCase);
+        Exception? ultimoErroBrapi = null;
         const int tamanhoLote = 15;
 
         for (int i = 0; i < lista.Count; i += tamanhoLote)
         {
             var lote = lista.Skip(i).Take(tamanhoLote);
             var queryTickers = string.Join(",", lote);
-            var resposta = await ConsultarAsync(queryTickers, null, cancellationToken);
-            if (resposta.Results != null)
+            try
             {
-                resultados.AddRange(resposta.Results);
+                var resposta = await ConsultarAsync(queryTickers, null, cancellationToken);
+                if (resposta.Results != null)
+                {
+                    foreach (var r in resposta.Results.Where(r => !string.IsNullOrWhiteSpace(r.Symbol) && r.RegularMarketPrice > 0))
+                    {
+                        resultados[r.Symbol!.Trim().ToUpperInvariant()] = r;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ultimoErroBrapi = ex;
             }
         }
 
-        return resultados;
+        var faltantes = lista.Where(t => !resultados.ContainsKey(t)).ToList();
+        if (faltantes.Count > 0 && _httpClientFactory != null)
+        {
+            var semaphore = new SemaphoreSlim(4);
+            var tasks = faltantes.Select(async ticker =>
+            {
+                await semaphore.WaitAsync(cancellationToken);
+                try
+                {
+                    var yahoo = await ConsultarYahooAsync(ticker, "1d", "15m", cancellationToken);
+                    if (yahoo != null && yahoo.RegularMarketPrice > 0)
+                    {
+                        lock (resultados)
+                        {
+                            resultados[ticker] = yahoo;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Preserva erro se todos falharem
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            });
+            await Task.WhenAll(tasks);
+        }
+
+        if (resultados.Count == 0 && ultimoErroBrapi != null)
+        {
+            throw ultimoErroBrapi;
+        }
+
+        return resultados.Values.ToList();
     }
 
     public static string NormalizarTickerParaMercado(string ticker)
@@ -80,9 +151,30 @@ public sealed class MarketDataService
 
     public async Task<BrapiResult> ObterIbovespaComHistoricoAsync(CancellationToken cancellationToken = default)
     {
-        var resposta = await ConsultarAsync("^BVSP", "range=1mo&interval=1d", cancellationToken);
-        return resposta.Results?.FirstOrDefault()
-            ?? throw new MarketDataException("A fonte de mercado não retornou o Ibovespa.");
+        try
+        {
+            var resposta = await ConsultarAsync("^BVSP", "range=1mo&interval=1d", cancellationToken);
+            var item = resposta.Results?.FirstOrDefault();
+            if (item != null && item.RegularMarketPrice > 0)
+            {
+                return item;
+            }
+        }
+        catch (Exception) when (_httpClientFactory != null)
+        {
+            // Fallback para Yahoo Finance
+        }
+
+        if (_httpClientFactory != null)
+        {
+            var yahoo = await ConsultarYahooAsync("^BVSP", "1mo", "1d", cancellationToken);
+            if (yahoo != null && yahoo.RegularMarketPrice > 0)
+            {
+                return yahoo;
+            }
+        }
+
+        throw new MarketDataException("A fonte de mercado não retornou o Ibovespa.");
     }
 
     public async Task<HistoricoAtivoDto> ObterHistoricoAsync(string ticker, string periodo, string nome, CancellationToken cancellationToken = default)
@@ -239,7 +331,7 @@ public sealed class MarketDataService
         {
             try
             {
-                var resultadoMercado = (await ConsultarAsync(tickerNormalizado, $"range={range}&interval=1d", cancellationToken)).Results?.FirstOrDefault();
+                var resultadoMercado = await ObterSerieDiariaComFallbackAsync(tickerNormalizado, range, p, cancellationToken);
                 if (resultadoMercado?.HistoricalDataPrice != null && resultadoMercado.HistoricalDataPrice.Count > 0 && _historicoRepository != null)
                 {
                     var ativoId = 0;
@@ -310,7 +402,7 @@ public sealed class MarketDataService
         }
 
         // Fallback legado se não houver registros suficientes no banco
-        var resultado = (await ConsultarAsync(tickerNormalizado, $"range={range}&interval=1d", cancellationToken)).Results?.FirstOrDefault()
+        var resultado = await ObterSerieDiariaComFallbackAsync(tickerNormalizado, range, p, cancellationToken)
             ?? throw new MarketDataException($"A fonte de mercado não retornou histórico para {tickerNormalizado}.");
         var pontos = CriarPontosDiarios(resultado, p);
         if (pontos.Count < 2)
@@ -689,6 +781,13 @@ public sealed class MarketDataService
             var detalhe = await response.Content.ReadAsStringAsync(cancellationToken);
             var tickerUpper = ticker.Trim().ToUpperInvariant();
 
+            if ((int)response.StatusCode == 429 ||
+                detalhe.Contains("MONTHLY_LIMIT_EXCEEDED", StringComparison.OrdinalIgnoreCase) ||
+                detalhe.Contains("Too Many Requests", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new MarketDataException($"Limite mensal ou temporário de consultas atingido na Brapi para {tickerUpper}.");
+            }
+
             if (detalhe.Contains("INVALID_RANGE", StringComparison.OrdinalIgnoreCase) ||
                 detalhe.Contains("plano", StringComparison.OrdinalIgnoreCase) ||
                 detalhe.Contains("upgrade", StringComparison.OrdinalIgnoreCase))
@@ -699,11 +798,6 @@ public sealed class MarketDataService
             if (detalhe.Contains("INVALID_INTERVAL", StringComparison.OrdinalIgnoreCase))
             {
                 throw new MarketDataException($"O intervalo intradiário solicitado não está disponível na fonte de mercado para {tickerUpper}.");
-            }
-
-            if ((int)response.StatusCode == 429 || detalhe.Contains("Too Many Requests", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new MarketDataException($"Limite temporário de consultas na fonte de mercado atingido para {tickerUpper}. Tente novamente em alguns segundos.");
             }
 
             try
@@ -724,6 +818,122 @@ public sealed class MarketDataService
         }
         return await response.Content.ReadFromJsonAsync<BrapiResponse>(cancellationToken: cancellationToken)
             ?? throw new MarketDataException("Resposta inválida da fonte de mercado.");
+    }
+
+    private async Task<BrapiResult?> ObterSerieDiariaComFallbackAsync(
+        string tickerNormalizado,
+        string rangeBrapi,
+        string periodo,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var resp = await ConsultarAsync(tickerNormalizado, $"range={rangeBrapi}&interval=1d", cancellationToken);
+            var item = resp.Results?.FirstOrDefault();
+            if (item?.HistoricalDataPrice != null && item.HistoricalDataPrice.Count > 0)
+            {
+                return item;
+            }
+        }
+        catch (Exception) when (_httpClientFactory != null)
+        {
+            // Fallback para Yahoo Finance em caso de limite da Brapi ou range longo (6M, 1A, 2A, 5A)
+        }
+
+        if (_httpClientFactory == null) return null;
+
+        var rangeYahoo = periodo switch
+        {
+            "7D" or "15D" or "1M" => "1mo",
+            "6M" => "6mo",
+            "1A" => "1y",
+            "2A" => "2y",
+            "5A" => "5y",
+            _ => "3mo"
+        };
+
+        return await ConsultarYahooAsync(tickerNormalizado, rangeYahoo, "1d", cancellationToken);
+    }
+
+    private async Task<BrapiResult?> ConsultarYahooAsync(
+        string ticker,
+        string range,
+        string interval,
+        CancellationToken cancellationToken)
+    {
+        if (_httpClientFactory == null) return null;
+
+        var tickerUpper = NormalizarTickerParaMercado(ticker);
+        var yahooSymbol = tickerUpper.StartsWith('^') || tickerUpper.Contains('.')
+            ? tickerUpper
+            : $"{tickerUpper}.SA";
+
+        var client = _httpClientFactory.CreateClient("YahooFinance");
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"v8/finance/chart/{Uri.EscapeDataString(yahooSymbol)}?range={range}&interval={interval}");
+
+        if (!request.Headers.UserAgent.Any())
+        {
+            request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (compatible; InvestirGo/1.0)");
+        }
+
+        using var response = await client.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode) return null;
+
+        var payload = await response.Content.ReadFromJsonAsync<YahooChartResponse>(cancellationToken: cancellationToken);
+        var result = payload?.Chart?.Result?.FirstOrDefault();
+        var meta = result?.Meta;
+        if (meta == null || meta.RegularMarketPrice <= 0) return null;
+
+        var historico = new List<BrapiHistoricalPrice>();
+        var quote = result?.Indicators?.Quote?.FirstOrDefault();
+        var timestamps = result?.Timestamp;
+        if (timestamps != null && quote?.Close != null)
+        {
+            for (var i = 0; i < timestamps.Count; i++)
+            {
+                var close = i < quote.Close.Count ? quote.Close[i] : null;
+                if (!close.HasValue || close.Value <= 0) continue;
+
+                var open = quote.Open != null && i < quote.Open.Count ? quote.Open[i] : null;
+                var high = quote.High != null && i < quote.High.Count ? quote.High[i] : null;
+                var low = quote.Low != null && i < quote.Low.Count ? quote.Low[i] : null;
+
+                historico.Add(new BrapiHistoricalPrice
+                {
+                    Date = timestamps[i],
+                    Open = open ?? close.Value,
+                    High = high ?? close.Value,
+                    Low = low ?? close.Value,
+                    Close = close.Value
+                });
+            }
+        }
+
+        var fechamentoAnterior = meta.PreviousClose > 0
+            ? meta.PreviousClose
+            : meta.ChartPreviousClose;
+
+        var abertura = historico.FirstOrDefault()?.Open ?? (fechamentoAnterior > 0 ? fechamentoAnterior : meta.RegularMarketPrice);
+        var variacaoReais = fechamentoAnterior > 0 ? meta.RegularMarketPrice - fechamentoAnterior : 0m;
+        var variacaoPercentual = fechamentoAnterior > 0 ? variacaoReais / fechamentoAnterior * 100m : 0m;
+
+        return new BrapiResult
+        {
+            Symbol = tickerUpper,
+            RegularMarketPrice = meta.RegularMarketPrice,
+            RegularMarketOpen = abertura,
+            RegularMarketPreviousClose = fechamentoAnterior,
+            RegularMarketDayHigh = meta.RegularMarketDayHigh,
+            RegularMarketDayLow = meta.RegularMarketDayLow,
+            RegularMarketChange = Math.Round(variacaoReais, 4),
+            RegularMarketChangePercent = Math.Round(variacaoPercentual, 4),
+            RegularMarketTime = meta.RegularMarketTime > 0
+                ? DateTimeOffset.FromUnixTimeSeconds(meta.RegularMarketTime)
+                : DateTimeOffset.UtcNow,
+            HistoricalDataPrice = historico
+        };
     }
 
     private static List<HistoricoPontoDto> CriarPontosIntradiarios(BrapiResult r)
@@ -783,4 +993,73 @@ public sealed class BrapiHistoricalPrice
     public decimal High { get; set; }
     public decimal Low { get; set; }
     public decimal Close { get; set; }
+}
+
+internal sealed class YahooChartResponse
+{
+    [JsonPropertyName("chart")]
+    public YahooChartContainer? Chart { get; set; }
+}
+
+internal sealed class YahooChartContainer
+{
+    [JsonPropertyName("result")]
+    public List<YahooChartResult>? Result { get; set; }
+}
+
+internal sealed class YahooChartResult
+{
+    [JsonPropertyName("meta")]
+    public YahooChartMeta? Meta { get; set; }
+
+    [JsonPropertyName("timestamp")]
+    public List<long>? Timestamp { get; set; }
+
+    [JsonPropertyName("indicators")]
+    public YahooChartIndicators? Indicators { get; set; }
+}
+
+internal sealed class YahooChartMeta
+{
+    [JsonPropertyName("symbol")]
+    public string? Symbol { get; set; }
+
+    [JsonPropertyName("regularMarketPrice")]
+    public decimal RegularMarketPrice { get; set; }
+
+    [JsonPropertyName("chartPreviousClose")]
+    public decimal ChartPreviousClose { get; set; }
+
+    [JsonPropertyName("previousClose")]
+    public decimal PreviousClose { get; set; }
+
+    [JsonPropertyName("regularMarketDayHigh")]
+    public decimal RegularMarketDayHigh { get; set; }
+
+    [JsonPropertyName("regularMarketDayLow")]
+    public decimal RegularMarketDayLow { get; set; }
+
+    [JsonPropertyName("regularMarketTime")]
+    public long RegularMarketTime { get; set; }
+}
+
+internal sealed class YahooChartIndicators
+{
+    [JsonPropertyName("quote")]
+    public List<YahooChartQuote>? Quote { get; set; }
+}
+
+internal sealed class YahooChartQuote
+{
+    [JsonPropertyName("open")]
+    public List<decimal?>? Open { get; set; }
+
+    [JsonPropertyName("high")]
+    public List<decimal?>? High { get; set; }
+
+    [JsonPropertyName("low")]
+    public List<decimal?>? Low { get; set; }
+
+    [JsonPropertyName("close")]
+    public List<decimal?>? Close { get; set; }
 }

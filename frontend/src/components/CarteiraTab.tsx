@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { AtualizacaoCotacoes, PosicaoCarteira } from '../types';
 import { Plus, Minus, Coins, Search, LineChart, ArrowDownUp, Eye, EyeOff, RefreshCw, FileSpreadsheet, SlidersHorizontal, ArrowDownWideNarrow, Wallet } from 'lucide-react';
 import { usePrivacy } from '../context/PrivacyContext';
@@ -46,16 +47,20 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
         mensagem = `${resultado.atualizados} cotações atualizadas com sucesso.`;
       }
       setRetornoAtualizacao({ erro: resultado.falhas.length > 0, mensagem });
-    } catch {
+    } catch (erro) {
+      const detalhe = axios.isAxiosError<{ detail?: string; message?: string }>(erro)
+        ? erro.response?.data?.detail || erro.response?.data?.message
+        : undefined;
       setRetornoAtualizacao({
         erro: true,
-        mensagem: 'Não foi possível consultar o mercado agora. Os preços anteriores foram preservados.'
+        mensagem: detalhe || 'Não foi possível consultar o mercado agora. Os preços anteriores foram preservados.'
       });
     }
   };
 
   const filtered = posicoes
     .filter((p) => {
+      if (p.quantidadeCustodia <= 0) return false;
       const matchSearch =
         p.ticker.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.nome.toLowerCase().includes(searchTerm.toLowerCase());
@@ -295,7 +300,11 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-12 text-center text-slate-500">
-                    <p className="text-sm font-medium">Nenhum ativo encontrado com os filtros atuais.</p>
+                    <p className="text-sm font-medium">
+                      {posicoes.some((p) => p.quantidadeCustodia > 0)
+                        ? 'Nenhum ativo encontrado com os filtros atuais.'
+                        : 'Nenhum ativo em custódia na carteira no momento.'}
+                    </p>
                   </td>
                 </tr>
               ) : (

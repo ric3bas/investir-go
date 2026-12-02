@@ -787,15 +787,18 @@ export function calcularResumoEPosicoesMock(
       pos.quantidade -= op.quantidade;
       if (pos.quantidade <= 0) {
         pos.quantidade = 0;
+        pos.precoMedio = 0;
       }
     }
   }
 
   const posicoes: PosicaoCarteira[] = [];
   let saldoTotalGeral = 0;
+  let lucroRealizadoVendasGeral = 0;
 
   for (const [ticker, calc] of posMap.entries()) {
-    if (calc.quantidade <= 0 && calc.lucroRealizado === 0) continue;
+    lucroRealizadoVendasGeral += calc.lucroRealizado;
+    if (calc.quantidade <= 0) continue;
 
     const ativo = mapAtivos.get(ticker) || {
       id: 0,
@@ -850,7 +853,7 @@ export function calcularResumoEPosicoesMock(
   const lucroPrejuizoNaoRealizado = Number((saldoAtualGeral - totalInvestidoGeral).toFixed(2));
   const rentabilidadePercentual = totalInvestidoGeral > 0 ? Number(((lucroPrejuizoNaoRealizado / totalInvestidoGeral) * 100).toFixed(2)) : 0;
   const totalProventos = Number(proventos.reduce((acc, p) => acc + p.valorTotal, 0).toFixed(2));
-  const lucroRealizadoVendas = Number(posicoes.reduce((acc, p) => acc + p.lucroRealizadoVendas, 0).toFixed(2));
+  const lucroRealizadoVendas = Number(lucroRealizadoVendasGeral.toFixed(2));
   const retornoTotalGeral = Number((lucroPrejuizoNaoRealizado + totalProventos + lucroRealizadoVendas).toFixed(2));
 
   const acoesList = posicoes.filter((p) => p.tipo === 'Acao');

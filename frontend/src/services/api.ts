@@ -11,6 +11,7 @@ import {
   PeriodoPerformance,
   NoticiaAtivo,
   ApuracaoFiscal,
+  DarfEncargos,
   AtualizacaoCotacoes,
   MercadoPainel,
   ImportacaoB3Previa,
@@ -41,6 +42,17 @@ export const InvestirApi = {
 
   getApuracaoFiscal: async (ano: number): Promise<ApuracaoFiscal> => {
     const { data } = await authClient.get('/fiscal/apuracao', { params: { ano } });
+    return data;
+  },
+
+  getDarfEncargos: async (
+    valorPrincipal: number,
+    vencimento: string,
+    dataPagamento?: string
+  ): Promise<DarfEncargos> => {
+    const { data } = await authClient.get('/fiscal/darf-encargos', {
+      params: { valorPrincipal, vencimento, dataPagamento },
+    });
     return data;
   },
 

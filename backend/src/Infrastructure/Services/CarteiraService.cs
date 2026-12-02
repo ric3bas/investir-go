@@ -21,6 +21,35 @@ public class CarteiraService : ICarteiraService
 
     public async Task<IEnumerable<PosicaoCarteira>> ObterPosicoesAsync(Guid? userId = null)
     {
+        var (posicoesAtivas, _) = await CalcularCustodiaAsync(userId);
+        return posicoesAtivas;
+    }
+
+    public async Task<ResumoCarteira> ObterResumoAsync(Guid? userId = null)
+    {
+        var (lista, lucroRealizadoTotal) = await CalcularCustodiaAsync(userId);
+
+        var totalInvestido = lista.Sum(p => p.TotalInvestido);
+        var saldoAtual = lista.Sum(p => p.SaldoAtual);
+        var totalProventos = await _proventoRepository.ObterTotalProventosAsync(userId);
+
+        var totalAcoes = lista.Where(p => p.Tipo.Equals("Acao", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SaldoAtual);
+        var totalFIIs = lista.Where(p => p.Tipo.Equals("FII", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SaldoAtual);
+
+        return new ResumoCarteira
+        {
+            TotalInvestido = Math.Round(totalInvestido, 2),
+            SaldoAtual = Math.Round(saldoAtual, 2),
+            TotalProventos = Math.Round(totalProventos, 2),
+            LucroRealizadoVendas = Math.Round(lucroRealizadoTotal, 2),
+            QuantidadeAtivos = lista.Count,
+            TotalAcoes = Math.Round(totalAcoes, 2),
+            TotalFIIs = Math.Round(totalFIIs, 2)
+        };
+    }
+
+    private async Task<(List<PosicaoCarteira> PosicoesAtivas, decimal LucroRealizadoTotal)> CalcularCustodiaAsync(Guid? userId)
+    {
         var todosAtivos = (await _ativoRepository.ObterTodosAsync()).ToList();
         var ativosPorTicker = todosAtivos
             .Where(a => !string.IsNullOrWhiteSpace(a.Ticker))
@@ -38,7 +67,7 @@ public class CarteiraService : ICarteiraService
             .GroupBy(p => p.Ticker.Trim().ToUpper())
             .ToDictionary(g => g.Key, g => g.Sum(p => p.ValorTotal), StringComparer.OrdinalIgnoreCase);
 
-        // Agrupar e calcular preco medio e custodia por TICKER (garante fidelidade absoluta à planilha)
+        // Agrupar e calcular preco medio e custodia por TICKER
         var posicoesMap = new Dictionary<string, PosicaoCalculo>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var op in operacoes)
@@ -54,8 +83,6 @@ public class CarteiraService : ICarteiraService
 
             if (op.TipoOperacao.Equals("COMPRA", StringComparison.OrdinalIgnoreCase))
             {
-                // Regra de preco medio: custos da compra, inclusive taxas, compoem
-                // o custo de aquisicao rateado pela nova quantidade em custodia.
                 var custoAtual = pos.Quantidade * pos.PrecoMedio;
                 var custoCompra = (op.Quantidade * op.PrecoUnitario) + op.Taxas;
                 pos.Quantidade += op.Quantidade;
@@ -66,23 +93,27 @@ public class CarteiraService : ICarteiraService
             }
             else if (op.TipoOperacao.Equals("VENDA", StringComparison.OrdinalIgnoreCase))
             {
-                // Taxas de venda reduzem o resultado realizado da operacao.
                 var lucro = ((op.PrecoUnitario - pos.PrecoMedio) * op.Quantidade) - op.Taxas;
                 pos.LucroRealizado += lucro;
                 pos.Quantidade -= op.Quantidade;
                 if (pos.Quantidade <= 0)
                 {
                     pos.Quantidade = 0;
+                    pos.PrecoMedio = 0;
                 }
             }
         }
 
         var resultado = new List<PosicaoCarteira>();
+        decimal lucroRealizadoTotal = 0m;
 
         foreach (var (ticker, calc) in posicoesMap)
         {
-            // Só exibe na carteira posições com custódia > 0 ou com lucro realizado
-            if (calc.Quantidade <= 0 && calc.LucroRealizado == 0) continue;
+            lucroRealizadoTotal += calc.LucroRealizado;
+
+            // Posições zeradas (quantidade <= 0) não ficam na custódia ativa da carteira;
+            // permanecem apenas no histórico de lançamentos e na apuração fiscal.
+            if (calc.Quantidade <= 0) continue;
 
             ativosPorTicker.TryGetValue(ticker, out var ativo);
             proventosPorTicker.TryGetValue(ticker, out var totalProventos);
@@ -104,7 +135,7 @@ public class CarteiraService : ICarteiraService
             });
         }
 
-        // Calcular percentual da carteira
+        // Calcular percentual da carteira apenas entre os ativos atualmente em custódia
         var saldoTotalGeral = resultado.Sum(r => r.SaldoAtual);
         if (saldoTotalGeral > 0)
         {
@@ -114,32 +145,7 @@ public class CarteiraService : ICarteiraService
             }
         }
 
-        return resultado.OrderByDescending(r => r.SaldoAtual);
-    }
-
-    public async Task<ResumoCarteira> ObterResumoAsync(Guid? userId = null)
-    {
-        var posicoes = await ObterPosicoesAsync(userId);
-        var lista = posicoes.ToList();
-
-        var totalInvestido = lista.Sum(p => p.TotalInvestido);
-        var saldoAtual = lista.Sum(p => p.SaldoAtual);
-        var totalProventos = await _proventoRepository.ObterTotalProventosAsync(userId);
-        var lucroRealizado = lista.Sum(p => p.LucroRealizadoVendas);
-
-        var totalAcoes = lista.Where(p => p.Tipo.Equals("Acao", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SaldoAtual);
-        var totalFIIs = lista.Where(p => p.Tipo.Equals("FII", StringComparison.OrdinalIgnoreCase)).Sum(p => p.SaldoAtual);
-
-        return new ResumoCarteira
-        {
-            TotalInvestido = Math.Round(totalInvestido, 2),
-            SaldoAtual = Math.Round(saldoAtual, 2),
-            TotalProventos = Math.Round(totalProventos, 2),
-            LucroRealizadoVendas = Math.Round(lucroRealizado, 2),
-            QuantidadeAtivos = lista.Count(p => p.QuantidadeCustodia > 0),
-            TotalAcoes = Math.Round(totalAcoes, 2),
-            TotalFIIs = Math.Round(totalFIIs, 2)
-        };
+        return (resultado.OrderByDescending(r => r.SaldoAtual).ToList(), lucroRealizadoTotal);
     }
 
     private class PosicaoCalculo

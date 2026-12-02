@@ -82,3 +82,26 @@ public sealed record ApuracaoFiscalAtivoDto(
     decimal ResultadoComum,
     decimal ResultadoDayTrade
 );
+
+public sealed record DarfEncargosDto(
+    decimal ValorPrincipal,
+    DateTime Vencimento,
+    DateTime DataPagamento,
+    bool EmAtraso,
+    int DiasAtraso,
+    decimal PercentualMulta,
+    decimal ValorMulta,
+    decimal PercentualSelicAcumulada,
+    decimal PercentualJurosTotal,
+    decimal ValorJuros,
+    decimal TotalEncargos,
+    decimal ValorTotal,
+    bool SelicOficialObtida,
+    IReadOnlyList<DarfSelicMesDto> MesesSelic
+);
+
+public sealed record DarfSelicMesDto(
+    string Competencia,
+    decimal TaxaPercentual,
+    string Descricao
+);

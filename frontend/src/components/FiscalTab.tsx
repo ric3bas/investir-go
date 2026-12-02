@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { InvestirApi } from '../services/api';
-import { ApuracaoFiscal, ApuracaoFiscalMensal } from '../types';
+import { ApuracaoFiscal, ApuracaoFiscalMensal, DarfEncargos } from '../types';
 import { usePrivacy } from '../context/PrivacyContext';
 
 const mesesCurtos = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
@@ -380,6 +380,47 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
 }) => {
   const estourouIsencao = mes.vendasAcoes > 20_000;
   const lucroTributavel = mes.baseTributavelComum + mes.baseTributavelFiis + mes.baseTributavelDayTrade;
+  const ultimoDiaMes = new Date(mes.ano, mes.mes, 0).getDate();
+  const periodoApuracao = `${String(ultimoDiaMes).padStart(2, '0')}/${String(mes.mes).padStart(2, '0')}/${mes.ano}`;
+
+  const [vencimentoIso] = mes.vencimentoEstimado.split('T');
+  const hojeIso = useMemo(() => {
+    const agora = new Date();
+    const y = agora.getFullYear();
+    const m = String(agora.getMonth() + 1).padStart(2, '0');
+    const d = String(agora.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }, []);
+
+  const [dataPagamentoSimulada, setDataPagamentoSimulada] = useState(hojeIso);
+  const [encargos, setEncargos] = useState<DarfEncargos | null>(null);
+  const [carregandoEncargos, setCarregandoEncargos] = useState(false);
+
+  const estaVencido = mes.darfDevido && dataPagamentoSimulada > vencimentoIso;
+
+  useEffect(() => {
+    if (!mes.darfDevido || dataPagamentoSimulada <= vencimentoIso) {
+      setEncargos(null);
+      return;
+    }
+
+    let ativo = true;
+    setCarregandoEncargos(true);
+    InvestirApi.getDarfEncargos(mes.darfEstimado, vencimentoIso, dataPagamentoSimulada)
+      .then((res) => {
+        if (ativo) setEncargos(res);
+      })
+      .catch(() => {
+        if (ativo) setEncargos(null);
+      })
+      .finally(() => {
+        if (ativo) setCarregandoEncargos(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [mes.darfDevido, mes.darfEstimado, vencimentoIso, dataPagamentoSimulada]);
 
   return (
     <div className="border-t border-white/[0.08] bg-[#050914] p-5 sm:p-7 space-y-6 animate-in fade-in duration-200">
@@ -567,14 +608,14 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Código Receita</span>
               <span className="font-mono text-base font-black text-white">{codigoDarf}</span>
             </div>
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Período Apuração</span>
-              <span className="font-mono text-sm font-bold text-white">30/{String(mes.mes).padStart(2, '0')}/{mes.ano}</span>
+              <span className="font-mono text-sm font-bold text-white">{periodoApuracao}</span>
             </div>
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Vencimento</span>
@@ -584,13 +625,77 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Valor Principal</span>
               <span className="font-mono text-base font-black text-amber-300">{moeda(mes.darfEstimado)}</span>
             </div>
+            <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3 col-span-2 sm:col-span-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Nº Referência</span>
+              <span className="font-mono text-sm font-bold text-slate-200">Em branco</span>
+              <span className="text-[10px] text-slate-400 block">ou 0 se obrigatório</span>
+            </div>
           </div>
+
+          {estaVencido && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-950/35 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-amber-300 font-bold text-xs sm:text-sm">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>
+                    DARF vencido ({encargos ? `${encargos.diasAtraso} dias de atraso` : 'calculando atraso...'}) — Encargos estimados
+                  </span>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-slate-300">
+                  <span>Pagamento em:</span>
+                  <input
+                    type="date"
+                    value={dataPagamentoSimulada}
+                    min={vencimentoIso}
+                    onChange={(e) => setDataPagamentoSimulada(e.target.value || hojeIso)}
+                    className="rounded-lg border border-white/[0.15] bg-slate-900 px-2 py-1 font-mono text-xs text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              {carregandoEncargos ? (
+                <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-300" />
+                  <span>Consultando taxa Selic oficial no Banco Central...</span>
+                </div>
+              ) : encargos ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="rounded-lg border border-white/[0.08] bg-slate-900/80 p-2.5">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                        Multa de Mora ({encargos.percentualMulta.toFixed(2).replace('.', ',')}%)
+                      </span>
+                      <span className="font-mono text-sm font-bold text-rose-300">{moeda(encargos.valorMulta)}</span>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.08] bg-slate-900/80 p-2.5">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                        Juros Selic + 1% ({encargos.percentualJurosTotal.toFixed(2).replace('.', ',')}%)
+                      </span>
+                      <span className="font-mono text-sm font-bold text-rose-300">{moeda(encargos.valorJuros)}</span>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.08] bg-slate-900/80 p-2.5">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Juros e Encargos</span>
+                      <span className="font-mono text-sm font-extrabold text-amber-300">{moeda(encargos.totalEncargos)}</span>
+                    </div>
+                    <div className="rounded-lg border border-amber-400/30 bg-amber-500/10 p-2.5">
+                      <span className="text-[10px] font-bold uppercase text-amber-200 block">Total a Pagar</span>
+                      <span className="font-mono text-base font-black text-white">{moeda(encargos.valorTotal)}</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    Cálculo conforme Lei nº 9.430/96: multa de 0,33%/dia (teto 20%) + Selic acumulada ({encargos.mesesSelic.map((m) => `${m.competencia}: ${m.taxaPercentual.toFixed(2).replace('.', ',')}%`).join(' + ')}).
+                    {!encargos.selicOficialObtida && ' Atenção: taxa Selic de algum mês não foi obtida do BCB; confirme no SicalcWeb antes de pagar.'}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          )}
 
           <div className="grid sm:grid-cols-2 gap-3 pt-2 text-xs">
             <div className="rounded-xl border border-white/[0.08] bg-slate-900/60 p-3.5 space-y-1">
               <strong className="text-white font-bold block text-sm">Opção 1: App do seu Banco (Sem código de barras)</strong>
               <p className="text-slate-200 text-xs leading-relaxed">
-                Acesse seu banco, vá em <em>Pagamentos &gt; Impostos / Tributos &gt; DARF Comum</em> e digite o código <strong className="text-emerald-300 font-bold">6015</strong>, período, vencimento e valor. O comprovante já quita o imposto.
+                Acesse seu banco, vá em <em>Pagamentos &gt; Impostos / Tributos &gt; DARF Comum</em> e informe código <strong className="text-emerald-300 font-bold">{codigoDarf}</strong>, deixe o <strong className="text-white">Número de Referência em branco</strong> (ou 0), informe o <strong className="text-white">Valor Principal</strong> ({moeda(mes.darfEstimado)}) e, em <strong className="text-white">Multa/Juros</strong>, informe {estaVencido && encargos ? <strong className="text-amber-300">{moeda(encargos.totalEncargos)} (Multa {moeda(encargos.valorMulta)} + Juros {moeda(encargos.valorJuros)})</strong> : <strong className="text-emerald-300">R$ 0,00</strong>} se em dia.
               </p>
             </div>
             <div className="rounded-xl border border-white/[0.08] bg-slate-900/60 p-3.5 space-y-1">

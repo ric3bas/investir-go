@@ -74,8 +74,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
   const isLucro = resumo.lucroPrejuizoNaoRealizado >= 0;
 
+  const posicoesAtivas = posicoes.filter((p) => p.quantidadeCustodia > 0);
+
   // Dados para o gráfico de pizza por ativo
-  const dataAtivos: AllocationChartItem[] = posicoes.map((p, idx) => ({
+  const dataAtivos: AllocationChartItem[] = posicoesAtivas.map((p, idx) => ({
     name: p.ticker,
     value: p.saldoAtual,
     tipo: p.tipo,

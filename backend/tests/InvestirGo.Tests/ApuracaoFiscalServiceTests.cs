@@ -294,6 +294,70 @@ public sealed class ApuracaoFiscalServiceTests
         Assert.Contains(apuracao.Alertas, alerta => alerta.Contains("excedem o limite"));
     }
 
+    [Fact]
+    public void CalculaMultaEJurosSelicDeDarfEmAtrasoConformeRegraReceitaFederal()
+    {
+        var taxasSelic = new Dictionary<(int Ano, int Mes), decimal>
+        {
+            [(2026, 11)] = 0.97m
+        };
+
+        var calculo = DarfEncargosService.CalcularComTaxas(
+            valorPrincipal: 451.74m,
+            vencimento: new DateTime(2026, 10, 30),
+            dataPagamento: new DateTime(2026, 12, 2),
+            taxasSelicMensais: taxasSelic);
+
+        Assert.True(calculo.EmAtraso);
+        Assert.Equal(33, calculo.DiasAtraso);
+        Assert.Equal(10.89m, calculo.PercentualMulta);
+        Assert.Equal(49.19m, calculo.ValorMulta);
+        Assert.Equal(0.97m, calculo.PercentualSelicAcumulada);
+        Assert.Equal(1.97m, calculo.PercentualJurosTotal);
+        Assert.Equal(8.90m, calculo.ValorJuros);
+        Assert.Equal(58.09m, calculo.TotalEncargos);
+        Assert.Equal(509.83m, calculo.ValorTotal);
+        Assert.True(calculo.SelicOficialObtida);
+    }
+
+    [Fact]
+    public void DarfPagoEmDiaNaoPossuiMultaNemJuros()
+    {
+        var calculo = DarfEncargosService.CalcularComTaxas(
+            valorPrincipal: 451.74m,
+            vencimento: new DateTime(2026, 10, 30),
+            dataPagamento: new DateTime(2026, 10, 30),
+            taxasSelicMensais: new Dictionary<(int Ano, int Mes), decimal>());
+
+        Assert.False(calculo.EmAtraso);
+        Assert.Equal(0, calculo.DiasAtraso);
+        Assert.Equal(0m, calculo.ValorMulta);
+        Assert.Equal(0m, calculo.ValorJuros);
+        Assert.Equal(451.74m, calculo.ValorTotal);
+    }
+
+    [Fact]
+    public void MultaDeMoraRespeitaTetoDeVintePorCento()
+    {
+        var taxasSelic = new Dictionary<(int Ano, int Mes), decimal>
+        {
+            [(2026, 11)] = 0.97m,
+            [(2026, 12)] = 1.05m
+        };
+
+        var calculo = DarfEncargosService.CalcularComTaxas(
+            valorPrincipal: 1_000m,
+            vencimento: new DateTime(2026, 10, 30),
+            dataPagamento: new DateTime(2027, 1, 15),
+            taxasSelicMensais: taxasSelic);
+
+        Assert.Equal(20.00m, calculo.PercentualMulta);
+        Assert.Equal(200.00m, calculo.ValorMulta);
+        Assert.Equal(3.02m, calculo.PercentualJurosTotal); // 0.97 + 1.05 + 1.00
+        Assert.Equal(30.20m, calculo.ValorJuros);
+        Assert.Equal(1_230.20m, calculo.ValorTotal);
+    }
+
     private static async Task<ApuracaoFiscalService> CriarServiceAsync(params Operacao[] operacoes)
     {
         var repo = new TestOperacaoRepository();

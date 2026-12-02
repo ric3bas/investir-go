@@ -118,9 +118,20 @@ builder.Services.AddHttpClient("AwesomeApi", client =>
     client.BaseAddress = new Uri(awesomeApiUrl);
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+builder.Services.AddHttpClient("BcbApi", client =>
+{
+    client.BaseAddress = new Uri("https://api.bcb.gov.br/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddHttpClient("YahooFinance", client =>
+{
+    client.BaseAddress = new Uri("https://query1.finance.yahoo.com/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<CotacaoAtualizacaoService>();
 builder.Services.AddScoped<MercadoPainelService>();
+builder.Services.AddScoped<DarfEncargosService>();
 builder.Services.AddHostedService<CotacaoBackgroundService>();
 
 // ----------------------------------------------------------------------------

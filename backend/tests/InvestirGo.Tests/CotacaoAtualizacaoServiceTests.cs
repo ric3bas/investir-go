@@ -41,6 +41,99 @@ public sealed class CotacaoAtualizacaoServiceTests
         Assert.Equal(14.08m, repository.Ativos.Single(ativo => ativo.Ticker == "BBDC4").PrecoAtual);
     }
 
+    [Fact]
+    public async Task AtualizarAsync_QuandoBrapiAtingeLimiteMensal_UsaFallbackYahooFinance()
+    {
+        var repository = new AtivoRepositoryFake(
+        [
+            new Ativo { Id = 1, Ticker = "BBAS3", PrecoAtual = 14.12m, DividendYield = 9.85m }
+        ]);
+
+        using var brapiClient = new HttpClient(new BrapiQuotaExcedidaHandler())
+        {
+            BaseAddress = new Uri("https://brapi.dev/api/")
+        };
+        using var yahooClient = new HttpClient(new YahooFinanceHandlerFake())
+        {
+            BaseAddress = new Uri("https://query1.finance.yahoo.com/")
+        };
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["MarketData:BrapiKey"] = "test-key" })
+            .Build();
+
+        var marketData = new MarketDataService(
+            brapiClient,
+            configuration,
+            httpClientFactory: new YahooHttpClientFactoryFake(yahooClient));
+        var service = new CotacaoAtualizacaoService(
+            repository,
+            marketData,
+            NullLogger<CotacaoAtualizacaoService>.Instance);
+
+        var resultado = await service.AtualizarAsync(["BBAS3"]);
+
+        Assert.Equal(1, resultado.TotalConsultados);
+        Assert.Equal(1, resultado.Atualizados);
+        Assert.Empty(resultado.Falhas);
+        Assert.Equal(16.77m, repository.Ativos.Single(ativo => ativo.Ticker == "BBAS3").PrecoAtual);
+    }
+
+    private sealed class BrapiQuotaExcedidaHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            const string json = """
+                {"error":true,"code":"MONTHLY_LIMIT_EXCEEDED","message":"Limite mensal atingido no plano Gratuito."}
+                """;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.PaymentRequired)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
+    private sealed class YahooFinanceHandlerFake : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            const string json = """
+                {
+                  "chart": {
+                    "result": [{
+                      "meta": {
+                        "symbol": "BBAS3.SA",
+                        "regularMarketPrice": 16.77,
+                        "chartPreviousClose": 17.15,
+                        "previousClose": 17.15,
+                        "regularMarketDayHigh": 17.22,
+                        "regularMarketDayLow": 16.74,
+                        "regularMarketTime": 1796219205
+                      },
+                      "timestamp": [1796216400],
+                      "indicators": {
+                        "quote": [{
+                          "open": [17.22],
+                          "high": [17.22],
+                          "low": [16.74],
+                          "close": [16.77]
+                        }]
+                      }
+                    }]
+                  }
+                }
+                """;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
+    private sealed class YahooHttpClientFactoryFake(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
+    }
+
     private sealed class CotacaoHandlerFake : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(

@@ -57,6 +57,24 @@ public static class ApiEndpoints
             return Results.Ok(apuracao);
         }).WithTags("Fiscal").RequireAuthorization();
 
+        group.MapGet("/fiscal/darf-encargos", async (
+            decimal valorPrincipal,
+            DateTime vencimento,
+            DateTime? dataPagamento,
+            DarfEncargosService encargosService,
+            CancellationToken cancellationToken) =>
+        {
+            if (valorPrincipal <= 0)
+                return Results.BadRequest(new { message = "Valor principal inválido." });
+
+            var resultado = await encargosService.CalcularAsync(
+                valorPrincipal,
+                vencimento,
+                dataPagamento,
+                cancellationToken);
+            return Results.Ok(resultado);
+        }).WithTags("Fiscal").RequireAuthorization();
+
         // ----------------- OPERAÇÕES (COMPRAS & VENDAS) -----------------
         group.MapGet("/operacoes", async (string? ticker, string? tipo, IOperacaoRepository operacaoRepo, ICurrentUserService currentUser) =>
         {

@@ -227,6 +227,29 @@ export interface ApuracaoFiscal {
   alertas: string[];
 }
 
+export interface DarfSelicMes {
+  competencia: string;
+  taxaPercentual: number;
+  descricao: string;
+}
+
+export interface DarfEncargos {
+  valorPrincipal: number;
+  vencimento: string;
+  dataPagamento: string;
+  emAtraso: boolean;
+  diasAtraso: number;
+  percentualMulta: number;
+  valorMulta: number;
+  percentualSelicAcumulada: number;
+  percentualJurosTotal: number;
+  valorJuros: number;
+  totalEncargos: number;
+  valorTotal: number;
+  selicOficialObtida: boolean;
+  mesesSelic: DarfSelicMes[];
+}
+
 // ------------------- HISTÓRICO E GRÁFICOS (ATÉ 5 ANOS) -------------------
 export type PeriodoHistorico = '1D' | '7D' | '15D' | '1M' | '6M' | '1A' | '2A' | '5A';
 
