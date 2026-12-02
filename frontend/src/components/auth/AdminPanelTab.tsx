@@ -62,9 +62,9 @@ export const AdminPanelTab: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Cabeçalho do Painel Admin */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center space-x-2">
             <span>Painel de Segurança e Governança</span>

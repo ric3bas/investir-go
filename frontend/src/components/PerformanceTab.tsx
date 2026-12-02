@@ -1,24 +1,31 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Ativo, AtualizacaoCotacoes, PerformanceAtivo, PeriodoPerformance, TipoAtivo } from '../types';
-import { buscarAtivosMercado, AtivoPesquisaResultado } from '../utils/marketData';
-import { InvestirApi } from '../services/api';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  TrendingUp,
-  TrendingDown,
   Award,
   Calendar,
-  Star,
-  LineChart,
-  Filter,
-  ArrowUpRight,
-  ArrowDownRight,
-  Search,
-  Plus,
   CheckCircle2,
+  LineChart,
+  Plus,
+  RefreshCw,
+  Search,
+  Star,
+  TrendingDown,
+  TrendingUp,
   X,
-  Edit2,
-  RefreshCw
 } from 'lucide-react';
+import { InvestirApi } from '../services/api';
+import { Ativo, AtualizacaoCotacoes, PerformanceAtivo, PeriodoPerformance, TipoAtivo } from '../types';
+import { AtivoPesquisaResultado, buscarAtivosMercado } from '../utils/marketData';
+
+type FiltroAtivo = 'TODOS' | 'Acao' | 'FII';
+
+interface CadastroAtivoDados {
+  ticker?: string;
+  nome?: string;
+  tipo?: TipoAtivo;
+  setor?: string;
+  precoAtual?: number;
+  dividendYield?: number;
+}
 
 interface PerformanceTabProps {
   ativos: Ativo[];
@@ -27,14 +34,7 @@ interface PerformanceTabProps {
   onSelectAtivo: (ativo: Ativo) => void;
   onAtualizarPrecos?: () => Promise<AtualizacaoCotacoes>;
   carregandoPrecos?: boolean;
-  onCadastrarAtivo?: (dados?: {
-    ticker?: string;
-    nome?: string;
-    tipo?: TipoAtivo;
-    setor?: string;
-    precoAtual?: number;
-    dividendYield?: number;
-  }) => void;
+  onCadastrarAtivo?: (dados?: CadastroAtivoDados) => void;
   onSalvarAtivoRapido?: (ativo: {
     ticker: string;
     nome: string;
@@ -44,6 +44,148 @@ interface PerformanceTabProps {
     dividendYield?: number;
   }) => Promise<void>;
 }
+
+const periodosInfo: { id: PeriodoPerformance; label: string; mobile: string }[] = [
+  { id: '1D', label: 'No dia', mobile: '1D' },
+  { id: '7D', label: '7 dias', mobile: '7D' },
+  { id: '15D', label: '15 dias', mobile: '15D' },
+];
+
+const sugestoes = ['PETR4', 'VALE3', 'MXRF11', 'HGLG11', 'BBSE3', 'KNRI11', 'WEGE3'];
+
+const moeda = (valor: number) => valor.toLocaleString('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+});
+
+const medalha = (posicao: number, alta: boolean) => {
+  if (posicao === 1) return alta
+    ? 'border-amber-300/30 bg-amber-400 text-[#171006]'
+    : 'border-rose-300/30 bg-rose-500 text-white';
+  if (posicao === 2) return 'border-slate-300/20 bg-slate-300 text-slate-950';
+  if (posicao === 3) return alta
+    ? 'border-amber-500/30 bg-amber-700 text-amber-50'
+    : 'border-rose-500/30 bg-rose-800 text-rose-100';
+  return alta
+    ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300'
+    : 'border-rose-400/20 bg-rose-400/10 text-rose-300';
+};
+
+const TipoSegmentado: React.FC<{
+  valor: FiltroAtivo;
+  onChange: (valor: FiltroAtivo) => void;
+  compacto?: boolean;
+}> = ({ valor, onChange, compacto = false }) => (
+  <div className="ig-segment" role="group" aria-label="Filtrar por tipo de ativo">
+    {(['TODOS', 'Acao', 'FII'] as const).map((tipo) => (
+      <button
+        key={tipo}
+        type="button"
+        aria-pressed={valor === tipo}
+        onClick={() => onChange(tipo)}
+        className={`${compacto ? 'px-2.5' : 'px-3'} ${valor === tipo ? 'is-active' : ''}`}
+      >
+        {tipo === 'TODOS' ? 'Todos' : tipo === 'Acao' ? 'Ações' : 'FIIs'}
+      </button>
+    ))}
+  </div>
+);
+
+const RankingColumn: React.FC<{
+  titulo: string;
+  descricao: string;
+  itens: PerformanceAtivo[];
+  destaque: PerformanceAtivo | null;
+  alta: boolean;
+  favoritos: string[];
+  onToggleFavorito: (ticker: string) => void;
+  onSelectAtivo: (ativo: Ativo) => void;
+}> = ({ titulo, descricao, itens, destaque, alta, favoritos, onToggleFavorito, onSelectAtivo }) => {
+  const Icone = alta ? TrendingUp : TrendingDown;
+  const referencia = Math.abs(destaque?.variacaoPercentual || 1);
+
+  return (
+    <section className="ig-surface flex min-h-0 flex-col overflow-hidden">
+      <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.06] px-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${alta ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : 'border-rose-400/20 bg-rose-400/10 text-rose-300'}`}>
+            <Icone className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-extrabold tracking-tight text-slate-100">{titulo}</h3>
+            <p className="truncate text-[10px] text-slate-500">{descricao}</p>
+          </div>
+        </div>
+        <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${alta ? 'border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300' : 'border-rose-400/20 bg-rose-400/[0.07] text-rose-300'}`}>
+          {alta ? 'Altas' : 'Baixas'}
+        </span>
+      </header>
+
+      <div className="grid min-h-0 flex-1 auto-rows-fr gap-1.5 p-2.5">
+        {itens.length === 0 ? (
+          <div className="flex min-h-48 items-center justify-center text-xs text-slate-500">Aguardando dados do mercado...</div>
+        ) : itens.map((item) => {
+          const favorito = favoritos.includes(item.ticker.toUpperCase());
+          const largura = Math.min(100, Math.max(8, (Math.abs(item.variacaoPercentual) / referencia) * 100));
+          return (
+            <div
+              key={`${alta ? 'alta' : 'baixa'}-${item.ticker}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelectAtivo(item.ativo)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Enter' || evento.key === ' ') {
+                  evento.preventDefault();
+                  onSelectAtivo(item.ativo);
+                }
+              }}
+              className={`group relative grid min-h-[45px] cursor-pointer grid-cols-[28px_minmax(0,1fr)_auto_30px] items-center gap-2 overflow-hidden rounded-xl border bg-[#070c16]/70 px-2.5 py-1.5 transition duration-200 focus-visible:outline-none focus-visible:ring-2 ${alta ? 'border-white/[0.055] hover:border-emerald-400/30 hover:bg-emerald-400/[0.035] focus-visible:ring-emerald-400/40' : 'border-white/[0.055] hover:border-rose-400/30 hover:bg-rose-400/[0.035] focus-visible:ring-rose-400/40'}`}
+              title={`Abrir detalhes de ${item.ticker}`}
+            >
+              <span className={`flex h-6 w-6 items-center justify-center rounded-md border font-mono text-[10px] font-black ${medalha(item.posicao, alta)}`}>
+                {item.posicao}º
+              </span>
+
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <strong className={`font-mono text-[13px] font-extrabold tracking-tight text-slate-100 transition ${alta ? 'group-hover:text-emerald-300' : 'group-hover:text-rose-300'}`}>{item.ticker}</strong>
+                  <span className={`rounded border px-1 py-px text-[8px] font-bold ${item.tipo === 'FII' ? 'border-cyan-400/20 bg-cyan-400/[0.06] text-cyan-300' : 'border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-300'}`}>
+                    {item.tipo === 'FII' ? 'FII' : 'Ação'}
+                  </span>
+                  <LineChart className={`h-3 w-3 opacity-0 transition group-hover:opacity-100 ${alta ? 'text-emerald-300' : 'text-rose-300'}`} />
+                </div>
+                <p className="truncate text-[9px] leading-3 text-slate-500">{item.nome}</p>
+              </div>
+
+              <div className="min-w-[76px] text-right">
+                <strong className={`block font-mono text-[13px] font-black tabular-nums ${alta ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {alta && item.variacaoPercentual >= 0 ? '+' : ''}{item.variacaoPercentual.toFixed(2)}%
+                </strong>
+                <span className="block font-mono text-[9px] tabular-nums text-slate-500">{moeda(item.precoAtual)}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={(evento) => {
+                  evento.stopPropagation();
+                  onToggleFavorito(item.ticker);
+                }}
+                className={`flex h-7 w-7 items-center justify-center rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40 ${favorito ? 'border-amber-400/30 bg-amber-400/15 text-amber-300' : 'border-white/[0.07] bg-white/[0.025] text-slate-600 hover:border-amber-400/20 hover:text-amber-300'}`}
+                aria-label={favorito ? `Remover ${item.ticker} dos favoritos` : `Favoritar ${item.ticker}`}
+              >
+                <Star className={`h-3.5 w-3.5 ${favorito ? 'fill-amber-300' : ''}`} />
+              </button>
+
+              <span className="absolute bottom-0 left-0 h-px w-full bg-slate-900">
+                <span className={`block h-full ${alta ? 'bg-gradient-to-r from-emerald-500 to-teal-300' : 'bg-gradient-to-r from-rose-500 to-amber-500'}`} style={{ width: `${largura}%` }} />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
 
 export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   ativos,
@@ -56,53 +198,23 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
   onSalvarAtivoRapido,
 }) => {
   const [periodo, setPeriodo] = useState<PeriodoPerformance>('1D');
-  const [filtroTipo, setFiltroTipo] = useState<'TODOS' | 'Acao' | 'FII'>('TODOS');
+  const [filtroTipo, setFiltroTipo] = useState<FiltroAtivo>('TODOS');
   const [termoPesquisa, setTermoPesquisa] = useState('');
-  const [filtroTipoPesquisa, setFiltroTipoPesquisa] = useState<'TODOS' | 'Acao' | 'FII'>('TODOS');
+  const [filtroTipoPesquisa, setFiltroTipoPesquisa] = useState<FiltroAtivo>('TODOS');
   const [salvandoTicker, setSalvandoTicker] = useState<string | null>(null);
   const [sucessoMsg, setSucessoMsg] = useState<string | null>(null);
+  const [rankingErro, setRankingErro] = useState<string | null>(null);
   const [ranking, setRanking] = useState<{
     top7Altas: PerformanceAtivo[];
     top7Baixas: PerformanceAtivo[];
     destaqueAlta: PerformanceAtivo | null;
     destaqueBaixa: PerformanceAtivo | null;
   }>({ top7Altas: [], top7Baixas: [], destaqueAlta: null, destaqueBaixa: null });
-  const [rankingErro, setRankingErro] = useState<string | null>(null);
 
-  const resultadosBusca = useMemo(() => {
-    return buscarAtivosMercado(termoPesquisa, filtroTipoPesquisa, ativos);
-  }, [termoPesquisa, filtroTipoPesquisa, ativos]);
-
-  const handleAdicionarAtivoBase = async (item: AtivoPesquisaResultado) => {
-    if (onSalvarAtivoRapido) {
-      setSalvandoTicker(item.ticker);
-      try {
-        await onSalvarAtivoRapido({
-          ticker: item.ticker,
-          nome: item.nome,
-          tipo: item.tipo,
-          setor: item.setor,
-          precoAtual: item.precoAtual,
-          dividendYield: item.dividendYield,
-        });
-        setSucessoMsg(`Ativo ${item.ticker} adicionado à base com sucesso!`);
-        setTimeout(() => setSucessoMsg(null), 3500);
-      } catch (err) {
-        alert('Erro ao adicionar ativo.');
-      } finally {
-        setSalvandoTicker(null);
-      }
-    } else if (onCadastrarAtivo) {
-      onCadastrarAtivo({
-        ticker: item.ticker,
-        nome: item.nome,
-        tipo: item.tipo,
-        setor: item.setor,
-        precoAtual: item.precoAtual,
-        dividendYield: item.dividendYield,
-      });
-    }
-  };
+  const resultadosBusca = useMemo(
+    () => buscarAtivosMercado(termoPesquisa, filtroTipoPesquisa, ativos),
+    [termoPesquisa, filtroTipoPesquisa, ativos],
+  );
 
   useEffect(() => {
     let ativoNaTela = true;
@@ -112,7 +224,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
         if (!ativoNaTela) return;
         const enriquecer = (item: Omit<PerformanceAtivo, 'ativo'>): PerformanceAtivo => ({
           ...item,
-          ativo: ativos.find((a) => a.ticker.toUpperCase() === item.ticker.toUpperCase()) || {
+          ativo: ativos.find((ativo) => ativo.ticker.toUpperCase() === item.ticker.toUpperCase()) || {
             id: 0,
             ticker: item.ticker,
             nome: item.nome,
@@ -133,643 +245,201 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           destaqueBaixa: top7Baixas[0] || null,
         });
       })
-      .catch(() => {
-        if (ativoNaTela) setRankingErro('Não foi possível consultar o ranking real agora.');
-      });
+      .catch(() => ativoNaTela && setRankingErro('Não foi possível consultar o ranking real agora.'));
     return () => { ativoNaTela = false; };
   }, [periodo, filtroTipo, ativos]);
 
-  const periodosInfo: { id: PeriodoPerformance; label: string; descricao: string }[] = [
-    { id: '1D', label: 'No Dia (1D)', descricao: 'Pregão de hoje' },
-    { id: '7D', label: '7 Dias (Semanal)', descricao: 'Última semana' },
-    { id: '15D', label: '15 Dias (Quinzenal)', descricao: 'Últimos 15 dias' },
-  ];
-
-  const getMedalhaColor = (posicao: number, isAlta: boolean) => {
-    if (isAlta) {
-      if (posicao === 1) return 'bg-amber-400 text-slate-950 font-black shadow-lg shadow-amber-500/30';
-      if (posicao === 2) return 'bg-slate-300 text-slate-900 font-bold';
-      if (posicao === 3) return 'bg-amber-700 text-amber-100 font-bold';
-      return 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold';
-    } else {
-      if (posicao === 1) return 'bg-rose-500 text-white font-black shadow-lg shadow-rose-500/30';
-      if (posicao === 2) return 'bg-rose-600/80 text-rose-100 font-bold';
-      if (posicao === 3) return 'bg-rose-700/80 text-rose-100 font-bold';
-      return 'bg-rose-500/20 text-rose-400 border border-rose-500/30 font-semibold';
+  const adicionarAtivo = async (item: AtivoPesquisaResultado) => {
+    if (onSalvarAtivoRapido) {
+      setSalvandoTicker(item.ticker);
+      try {
+        await onSalvarAtivoRapido({
+          ticker: item.ticker,
+          nome: item.nome,
+          tipo: item.tipo,
+          setor: item.setor,
+          precoAtual: item.precoAtual,
+          dividendYield: item.dividendYield,
+        });
+        setSucessoMsg(`${item.ticker} adicionado à base.`);
+        setTermoPesquisa('');
+        window.setTimeout(() => setSucessoMsg(null), 3000);
+      } catch {
+        setSucessoMsg(`Não foi possível adicionar ${item.ticker}.`);
+      } finally {
+        setSalvandoTicker(null);
+      }
+      return;
     }
+    onCadastrarAtivo?.({
+      ticker: item.ticker,
+      nome: item.nome,
+      tipo: item.tipo,
+      setor: item.setor,
+      precoAtual: item.precoAtual,
+      dividendYield: item.dividendYield,
+    });
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header com Seletor de Períodos e Filtro */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
-        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
-            <Award className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
-          </div>
+    <div className="ig-page performance-page min-h-0 lg:h-[calc(100dvh-6rem)]">
+      <header className="ig-page-header">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="ig-icon-tile"><Award className="h-5 w-5" /></span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
-                Top 7 Maiores Altas & Baixas
-              </h2>
+              <h2 className="truncate text-lg font-black tracking-tight text-slate-100 sm:text-xl">Altas & Baixas</h2>
+              <span className="hidden rounded-md border border-white/[0.07] bg-white/[0.025] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-slate-500 sm:inline">Top 7 B3</span>
               {onAtualizarPrecos && (
                 <button
+                  type="button"
                   onClick={onAtualizarPrecos}
                   disabled={carregandoPrecos}
-                  aria-busy={carregandoPrecos}
-                  className="rounded-xl p-2 text-slate-400 transition hover:bg-emerald-500/10 hover:text-emerald-400 disabled:cursor-wait disabled:opacity-70"
-                  title="Atualizar cotações em tempo real"
+                  className="ig-icon-button h-7 w-7"
+                  aria-label="Atualizar cotações"
                 >
-                  <RefreshCw className={`h-4 w-4 sm:h-5 sm:w-5 ${carregandoPrecos ? 'animate-spin text-emerald-300' : ''}`} />
+                  <RefreshCw className={`h-3.5 w-3.5 ${carregandoPrecos ? 'animate-spin text-emerald-300' : ''}`} />
                 </button>
               )}
             </div>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
-              Acompanhe em tempo real os 7 ativos que mais renderam e os 7 que menos performaram na bolsa brasileira (B3).
-            </p>
+            <p className="truncate text-[11px] text-slate-500 sm:text-xs">Ranking de valorização dos ativos da B3 com leitura comparativa imediata.</p>
           </div>
         </div>
 
-        {/* Controles de Período e Tipo */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
-          {/* Seletor de Período: 1D, 7D, 15D */}
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 w-full sm:w-auto shadow-sm">
-            {periodosInfo.map((p) => {
-              const active = periodo === p.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => setPeriodo(p.id)}
-                  className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                    active
-                      ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80'
-                  }`}
-                >
-                  <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span className="sm:hidden">{p.id === '1D' ? '1 Dia' : p.id === '7D' ? '7 Dias' : '15 Dias'}</span>
-                  <span className="hidden sm:inline">{p.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Filtro de Tipo: Todos, Ações, FIIs */}
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 w-full sm:w-auto text-xs shadow-sm">
-            <button
-              onClick={() => setFiltroTipo('TODOS')}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl font-bold transition-all text-center ${
-                filtroTipo === 'TODOS'
-                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80'
-              }`}
-            >
-              Todos
-            </button>
-            <button
-              onClick={() => setFiltroTipo('Acao')}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl font-bold transition-all text-center ${
-                filtroTipo === 'Acao'
-                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80'
-              }`}
-            >
-              Ações
-            </button>
-            <button
-              onClick={() => setFiltroTipo('FII')}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl font-bold transition-all text-center ${
-                filtroTipo === 'FII'
-                  ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80'
-              }`}
-            >
-              FIIs
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* SEÇÃO DE BUSCA & INCLUSÃO DE ATIVOS NA BASE */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 sm:gap-3.5">
-            <div className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_20px_-3px_rgba(16,185,129,0.2),inset_0_1px_0_0_rgba(255,255,255,0.15)] shrink-0">
-              <Search className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[1.8]" />
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-100 flex items-center gap-2">
-                <span>Pesquisar Ativo (Ações & FIIs)</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20 hidden sm:inline-block">
-                  B3 & Catálogo
-                </span>
-              </h3>
-              <p className="text-xs text-slate-400">
-                Consulte cotações de ações e fundos imobiliários e adicione à sua base se desejar.
-              </p>
-            </div>
-          </div>
-
-          {onCadastrarAtivo && (
-            <button
-              onClick={() => onCadastrarAtivo()}
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition w-full sm:w-auto shadow-sm"
-            >
-              <Plus className="w-4 h-4 text-emerald-500" />
-              <span>Cadastrar Novo Ativo</span>
-            </button>
-          )}
-        </div>
-
-        {/* Notificação de Sucesso */}
-        {sucessoMsg && (
-          <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center gap-2 animate-in fade-in duration-200">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-            <span>{sucessoMsg}</span>
-          </div>
-        )}
-
-        {/* Barra de Pesquisa e Filtros */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-            <input
-              type="text"
-              placeholder="Digite o ticker ou nome (ex: PETR4, MXRF11, KNRI11, BBSE3, WEGE3)..."
-              value={termoPesquisa}
-              onChange={(e) => setTermoPesquisa(e.target.value)}
-              className="w-full pl-10 pr-9 py-2 text-xs sm:text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 font-medium"
-            />
-            {termoPesquisa && (
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="ig-segment" role="group" aria-label="Período do ranking">
+            {periodosInfo.map((item) => (
               <button
-                onClick={() => setTermoPesquisa('')}
-                className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 text-sm"
+                key={item.id}
+                type="button"
+                aria-pressed={periodo === item.id}
+                onClick={() => setPeriodo(item.id)}
+                className={periodo === item.id ? 'is-active' : ''}
               >
-                ✕
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs w-full sm:w-auto shadow-sm">
-            <button
-              onClick={() => setFiltroTipoPesquisa('TODOS')}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl font-bold transition-all text-center ${
-                filtroTipoPesquisa === 'TODOS'
-                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80'
-              }`}
-            >
-              Todos
-            </button>
-            <button
-              onClick={() => setFiltroTipoPesquisa('Acao')}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl font-bold transition-all text-center ${
-                filtroTipoPesquisa === 'Acao'
-                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80'
-              }`}
-            >
-              Ações
-            </button>
-            <button
-              onClick={() => setFiltroTipoPesquisa('FII')}
-              className={`flex-1 sm:flex-none px-3 py-2 rounded-xl font-bold transition-all text-center ${
-                filtroTipoPesquisa === 'FII'
-                  ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-800/80'
-              }`}
-            >
-              FIIs
-            </button>
-          </div>
-        </div>
-
-        {/* Sugestões Rápidas quando campo estiver vazio */}
-        {!termoPesquisa && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-400">
-            <span className="text-[11px] font-semibold text-slate-500 mr-1">Sugestões rápidas:</span>
-            {['PETR4', 'VALE3', 'MXRF11', 'HGLG11', 'BBSE3', 'KNRI11', 'WEGE3', 'XPML11', 'TAEE11', 'EGIE3'].map((t) => (
-              <button
-                key={`sug-${t}`}
-                onClick={() => setTermoPesquisa(t)}
-                className="px-2 py-0.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-emerald-400 font-mono text-[11px] font-semibold border border-slate-800/80 transition"
-              >
-                {t}
+                <Calendar className="h-3 w-3" />
+                <span className="sm:hidden">{item.mobile}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </button>
             ))}
           </div>
-        )}
+          <TipoSegmentado valor={filtroTipo} onChange={setFiltroTipo} />
+        </div>
+      </header>
 
-        {/* Painel de Resultados da Busca */}
-        {termoPesquisa.trim() !== '' && (
-          <div className="pt-2 space-y-3 animate-in fade-in duration-150">
-            <div className="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800/80 pb-2">
-              <span>
-                {resultadosBusca.length}{' '}
-                {resultadosBusca.length === 1 ? 'ativo encontrado' : 'ativos encontrados'} para "
-                <strong className="text-slate-200">{termoPesquisa}</strong>"
-              </span>
-              <button
-                onClick={() => setTermoPesquisa('')}
-                className="text-slate-500 hover:text-slate-300 text-[11px]"
-              >
-                Fechar resultados
-              </button>
-            </div>
+      <section className="ig-command-bar relative z-30" aria-label="Pesquisa de ativos">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <input
+            type="search"
+            value={termoPesquisa}
+            onChange={(evento) => setTermoPesquisa(evento.target.value)}
+            placeholder="Buscar ticker ou empresa na B3..."
+            className="ig-input h-9 w-full pl-9 pr-9"
+            aria-label="Buscar ticker ou empresa"
+          />
+          {termoPesquisa && (
+            <button type="button" onClick={() => setTermoPesquisa('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200" aria-label="Limpar pesquisa">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
 
-            {resultadosBusca.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-slate-950/70 border border-slate-800/80 text-center space-y-3">
-                <p className="text-sm text-slate-300">
-                  Nenhum ativo pré-configurado encontrado para "<strong>{termoPesquisa}</strong>".
-                </p>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Você pode cadastrar este ativo com suas próprias informações na base agora mesmo.
-                </p>
-                {onCadastrarAtivo && (
-                  <button
-                    onClick={() =>
-                      onCadastrarAtivo({
-                        ticker: termoPesquisa.trim().toUpperCase(),
-                        tipo: 'OTHER',
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Cadastrar "{termoPesquisa.trim().toUpperCase()}" na Base</span>
-                  </button>
-                )}
+          {termoPesquisa.trim() && (
+            <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 max-h-[min(440px,65vh)] overflow-y-auto rounded-2xl border border-white/[0.09] bg-[#090f1b]/[0.98] p-2 shadow-[0_24px_80px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+              <div className="flex items-center justify-between px-2 py-1.5 text-[10px] font-semibold text-slate-500">
+                <span>{resultadosBusca.length} resultado{resultadosBusca.length === 1 ? '' : 's'}</span>
+                <TipoSegmentado valor={filtroTipoPesquisa} onChange={setFiltroTipoPesquisa} compacto />
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
-                {resultadosBusca.map((item) => {
-                  const isFII = item.tipo === 'FII';
-                  const isFav = favoritos.includes(item.ticker.toUpperCase());
-
-                  return (
-                    <div
-                      key={`pesq-${item.ticker}`}
-                      className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition flex flex-col justify-between gap-3 group"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-lg font-black font-mono text-slate-100 group-hover:text-emerald-400 transition">
-                              {item.ticker}
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                isFII
-                                  ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
-                                  : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                              }`}
-                            >
-                              {item.tipo}
-                            </span>
-                            {item.jaCadastrado ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3" />
-                                Na sua Base
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400 border border-slate-700">
-                                Catálogo B3
-                              </span>
-                            )}
+              {resultadosBusca.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-4 py-7 text-center">
+                  <p className="text-xs text-slate-400">Nenhum ativo encontrado para <strong className="text-slate-200">{termoPesquisa}</strong>.</p>
+                  {onCadastrarAtivo && (
+                    <button type="button" onClick={() => onCadastrarAtivo({ ticker: termoPesquisa.trim().toUpperCase(), tipo: 'OTHER' })} className="ig-primary-button">
+                      <Plus className="h-3.5 w-3.5" /> Cadastrar {termoPesquisa.trim().toUpperCase()}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="grid gap-1 sm:grid-cols-2">
+                  {resultadosBusca.map((item) => {
+                    const favorito = favoritos.includes(item.ticker.toUpperCase());
+                    return (
+                      <article key={item.ticker} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 transition hover:border-white/[0.06] hover:bg-white/[0.035]">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <strong className="font-mono text-xs text-slate-100">{item.ticker}</strong>
+                            <span className={`rounded border px-1 py-px text-[8px] font-bold ${item.tipo === 'FII' ? 'border-cyan-400/20 text-cyan-300' : 'border-emerald-400/20 text-emerald-300'}`}>{item.tipo}</span>
+                            {item.jaCadastrado && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
                           </div>
-                          <h4 className="text-xs text-slate-300 font-medium mt-1 line-clamp-1">{item.nome}</h4>
-                          <p className="text-[11px] text-slate-500">{item.setor || 'Diversificado'}</p>
+                          <p className="truncate text-[9px] text-slate-500">{item.nome}</p>
                         </div>
-
                         <div className="text-right">
-                          <span className="text-sm font-extrabold text-slate-100 font-mono block">
-                            {item.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                          </span>
-                          <span className="text-[10px] text-amber-400 font-mono font-semibold">
-                            DY {item.dividendYield.toFixed(2)}%
-                          </span>
+                          <strong className="block font-mono text-[11px] tabular-nums text-slate-200">{moeda(item.precoAtual)}</strong>
+                          <span className="font-mono text-[9px] text-amber-300">DY {item.dividendYield.toFixed(2)}%</span>
                         </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/60">
                         {item.jaCadastrado ? (
-                          <div className="flex items-center gap-2 w-full justify-between">
-                            <button
-                              onClick={() => onSelectAtivo(item.ativoCadastrado!)}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-emerald-400 text-xs font-semibold border border-slate-700/80 transition"
-                            >
-                              <LineChart className="w-3.5 h-3.5 text-emerald-400" />
-                              <span>Ver Gráfico (1D a 5A)</span>
-                            </button>
-
-                            <button
-                              onClick={() => onToggleFavorito(item.ticker)}
-                              className={`p-1.5 rounded-xl border transition ${
-                                isFav
-                                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                  : 'bg-slate-900 text-slate-500 hover:text-slate-300 border-slate-800'
-                              }`}
-                              title={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-                            >
-                              <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400 text-amber-400' : ''}`} />
-                            </button>
+                          <div className="flex items-center gap-1">
+                            <button type="button" onClick={() => onSelectAtivo(item.ativoCadastrado!)} className="ig-icon-button" aria-label={`Ver gráfico de ${item.ticker}`}><LineChart className="h-3.5 w-3.5" /></button>
+                            <button type="button" onClick={() => onToggleFavorito(item.ticker)} className={`ig-icon-button ${favorito ? 'text-amber-300' : ''}`} aria-label={`Favoritar ${item.ticker}`}><Star className={`h-3.5 w-3.5 ${favorito ? 'fill-amber-300' : ''}`} /></button>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-2 w-full justify-end">
-                            {onCadastrarAtivo && (
-                              <button
-                                onClick={() =>
-                                  onCadastrarAtivo({
-                                    ticker: item.ticker,
-                                    nome: item.nome,
-                                    tipo: item.tipo,
-                                    setor: item.setor,
-                                    precoAtual: item.precoAtual,
-                                    dividendYield: item.dividendYield,
-                                  })
-                                }
-                                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800 transition"
-                                title="Editar dados antes de cadastrar"
-                              >
-                                Revisar
-                              </button>
-                            )}
-
-                            <button
-                              disabled={salvandoTicker === item.ticker}
-                              onClick={() => handleAdicionarAtivoBase(item)}
-                              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-emerald-600/30 transition"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>
-                                {salvandoTicker === item.ticker ? 'Salvando...' : '+ Adicionar à Base'}
-                              </span>
-                            </button>
-                          </div>
+                          <button type="button" disabled={salvandoTicker === item.ticker} onClick={() => adicionarAtivo(item)} className="ig-primary-button h-7 px-2.5 text-[10px]">
+                            <Plus className="h-3 w-3" /> {salvandoTicker === item.ticker ? 'Salvando' : 'Adicionar'}
+                          </button>
                         )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="hidden items-center gap-1.5 xl:flex" aria-label="Sugestões de pesquisa">
+          {sugestoes.map((ticker) => (
+            <button key={ticker} type="button" onClick={() => setTermoPesquisa(ticker)} className="rounded-md border border-white/[0.055] bg-white/[0.02] px-1.5 py-1 font-mono text-[9px] font-bold text-slate-500 transition hover:border-emerald-400/20 hover:text-emerald-300">
+              {ticker}
+            </button>
+          ))}
+        </div>
+
+        {onCadastrarAtivo && (
+          <button type="button" onClick={() => onCadastrarAtivo()} className="ig-secondary-button shrink-0">
+            <Plus className="h-3.5 w-3.5 text-emerald-300" /> <span className="hidden sm:inline">Novo ativo</span>
+          </button>
         )}
+      </section>
+
+      {rankingErro && <div role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.08] px-3 py-2 text-xs text-rose-300">{rankingErro}</div>}
+
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
+        <RankingColumn
+          titulo="Maiores altas"
+          descricao={`Valorização acumulada · ${periodo}`}
+          itens={ranking.top7Altas}
+          destaque={ranking.destaqueAlta}
+          alta
+          favoritos={favoritos}
+          onToggleFavorito={onToggleFavorito}
+          onSelectAtivo={onSelectAtivo}
+        />
+        <RankingColumn
+          titulo="Maiores baixas"
+          descricao={`Menor desempenho · ${periodo}`}
+          itens={ranking.top7Baixas}
+          destaque={ranking.destaqueBaixa}
+          alta={false}
+          favoritos={favoritos}
+          onToggleFavorito={onToggleFavorito}
+          onSelectAtivo={onSelectAtivo}
+        />
       </div>
 
-
-      {rankingErro && (
-        <div className="rounded-2xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
-          {rankingErro}
+      {sucessoMsg && (
+        <div role="status" className="fixed bottom-5 right-5 z-[70] flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-[#0b1718]/95 px-3.5 py-2.5 text-xs font-semibold text-emerald-200 shadow-2xl backdrop-blur-xl">
+          <CheckCircle2 className="h-4 w-4 text-emerald-300" /> {sucessoMsg}
         </div>
       )}
-
-      {/* Grade Principal: Duas Colunas com Top 7 Altas e Top 7 Baixas */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* COLUNA 1: TOP 7 QUE MAIS RENDERAM (MAIORES ALTAS) */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-          <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 flex items-center justify-center font-bold shadow-[0_0_16px_rgba(16,185,129,0.15)] shrink-0 mt-0.5">
-                <TrendingUp className="w-4.5 h-4.5 stroke-[2]" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-extrabold text-base text-slate-100 tracking-tight leading-snug">
-                    Top 7 Maiores Altas
-                  </h3>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wide">
-                    Altas
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Maiores valorizações acumuladas no período de {periodo}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {ranking.top7Altas.map((item) => {
-              const fav = favoritos.includes(item.ticker.toUpperCase());
-              const isFII = item.tipo === 'FII';
-              const maxVal = ranking.destaqueAlta?.variacaoPercentual || 1;
-              const barraWidth = Math.min(100, Math.max(10, (item.variacaoPercentual / maxVal) * 100));
-
-              return (
-                <div
-                  key={`alta-${item.ticker}`}
-                  onClick={() => onSelectAtivo(item.ativo)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectAtivo(item.ativo);
-                    }
-                  }}
-                  className="cursor-pointer bg-slate-950/70 border border-slate-800/80 hover:border-emerald-500/60 hover:bg-slate-900/80 hover:shadow-lg hover:shadow-emerald-950/20 active:scale-[0.99] rounded-2xl p-3.5 transition-all group flex flex-col gap-2"
-                  title={`Clique para abrir informações completas e fundamentos de ${item.ticker}`}
-                >
-                  <div className="flex items-center justify-between">
-                    {/* Posição + Ticker + Detalhes */}
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs ${getMedalhaColor(
-                          item.posicao,
-                          true
-                        )}`}
-                      >
-                        {item.posicao}º
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-sm sm:text-base text-slate-100 font-mono group-hover:text-emerald-400 transition flex items-center gap-1 text-left">
-                            <span>{item.ticker}</span>
-                            <LineChart className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 opacity-0 group-hover:opacity-100 transition" />
-                          </span>
-
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                              isFII
-                                ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
-                                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                            }`}
-                          >
-                            {item.tipo}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 line-clamp-1 max-w-[200px] sm:max-w-xs">
-                          {item.nome}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Preço e Variação + Ação */}
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <span className="text-sm sm:text-base font-black text-emerald-400 font-mono block">
-                          +{item.variacaoPercentual.toFixed(2)}%
-                        </span>
-                        <span className="text-[11px] font-mono text-slate-400">
-                          {item.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                        </span>
-                      </div>
-
-                      {/* Botão de Favoritar */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleFavorito(item.ticker);
-                        }}
-                        className={`p-1.5 rounded-lg border transition ${
-                          fav
-                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                            : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border-slate-700'
-                        }`}
-                        title={fav ? 'Remover dos favoritos' : 'Favoritar ativo'}
-                      >
-                        <Star className={`w-3.5 h-3.5 ${fav ? 'fill-amber-400 text-amber-400' : ''}`} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Barra Visual de Intensidade */}
-                  <div className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className="bg-gradient-to-r from-emerald-600 to-teal-400 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${barraWidth}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* COLUNA 2: TOP 7 QUE MENOS PERFORMARAM (MAIORES BAIXAS) */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-          <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
-              <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 flex items-center justify-center font-bold shadow-[0_0_16px_rgba(244,63,94,0.15)] shrink-0 mt-0.5">
-                <TrendingDown className="w-4.5 h-4.5 stroke-[2]" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-extrabold text-base text-slate-100 tracking-tight leading-snug">
-                    Top 7 Maiores Baixas
-                  </h3>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 uppercase tracking-wide">
-                    Baixas
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Menor rendimento no período de {periodo}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {ranking.top7Baixas.map((item) => {
-              const fav = favoritos.includes(item.ticker.toUpperCase());
-              const isFII = item.tipo === 'FII';
-              const minVal = Math.abs(ranking.destaqueBaixa?.variacaoPercentual || 1);
-              const barraWidth = Math.min(100, Math.max(10, (Math.abs(item.variacaoPercentual) / minVal) * 100));
-
-              return (
-                <div
-                  key={`baixa-${item.ticker}`}
-                  onClick={() => onSelectAtivo(item.ativo)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectAtivo(item.ativo);
-                    }
-                  }}
-                  className="cursor-pointer bg-slate-950/70 border border-slate-800/80 hover:border-rose-500/60 hover:bg-slate-900/80 hover:shadow-lg hover:shadow-rose-950/20 active:scale-[0.99] rounded-2xl p-3.5 transition-all group flex flex-col gap-2"
-                  title={`Clique para abrir informações completas e fundamentos de ${item.ticker}`}
-                >
-                  <div className="flex items-center justify-between">
-                    {/* Posição + Ticker + Detalhes */}
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs ${getMedalhaColor(
-                          item.posicao,
-                          false
-                        )}`}
-                      >
-                        {item.posicao}º
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-sm sm:text-base text-slate-100 font-mono group-hover:text-rose-400 transition flex items-center gap-1 text-left">
-                            <span>{item.ticker}</span>
-                            <LineChart className="w-3.5 h-3.5 text-slate-500 group-hover:text-rose-400 opacity-0 group-hover:opacity-100 transition" />
-                          </span>
-
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                              isFII
-                                ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
-                                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                            }`}
-                          >
-                            {item.tipo}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 line-clamp-1 max-w-[200px] sm:max-w-xs">
-                          {item.nome}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Preço e Variação + Ação */}
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <span className="text-sm sm:text-base font-black text-rose-400 font-mono block">
-                          {item.variacaoPercentual.toFixed(2)}%
-                        </span>
-                        <span className="text-[11px] font-mono text-slate-400">
-                          {item.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                        </span>
-                      </div>
-
-                      {/* Botão de Favoritar */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleFavorito(item.ticker);
-                        }}
-                        className={`p-1.5 rounded-lg border transition ${
-                          fav
-                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                            : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border-slate-700'
-                        }`}
-                        title={fav ? 'Remover dos favoritos' : 'Favoritar ativo'}
-                      >
-                        <Star className={`w-3.5 h-3.5 ${fav ? 'fill-amber-400 text-amber-400' : ''}`} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Barra Visual de Intensidade de Baixa */}
-                  <div className="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className="bg-gradient-to-r from-rose-600 to-amber-600 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${barraWidth}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

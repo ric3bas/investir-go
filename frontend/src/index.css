@@ -13,6 +13,10 @@
   --surface-secondary: #f8fbf9;
   --surface-muted: #edf3ef;
   --border-ui: rgba(28, 52, 43, 0.12);
+  --surface-elevated: rgba(255, 255, 255, 0.92);
+  --surface-command: rgba(244, 248, 246, 0.94);
+  --accent-primary: #059669;
+  --accent-soft: rgba(5, 150, 105, 0.1);
 }
 
 .dark {
@@ -20,15 +24,22 @@
   --glass-border: rgba(255, 255, 255, 0.06);
   --glass-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
   --text-primary: #f1f5f9;
-  --bg-body: #080c14;
-  --surface-primary: #090d18;
-  --surface-secondary: #070a12;
-  --surface-muted: #0c1220;
-  --border-ui: rgba(255, 255, 255, 0.07);
+  --bg-body: #060910;
+  --surface-primary: #0a101b;
+  --surface-secondary: #070b13;
+  --surface-muted: #101827;
+  --surface-elevated: rgba(13, 20, 33, 0.94);
+  --surface-command: rgba(10, 16, 27, 0.92);
+  --border-ui: rgba(148, 163, 184, 0.11);
+  --accent-primary: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.09);
 }
 
 .app-canvas {
-  background-color: var(--bg-body) !important;
+  background:
+    radial-gradient(circle at 72% -18%, rgba(16, 185, 129, 0.075), transparent 34rem),
+    radial-gradient(circle at 24% 118%, rgba(14, 165, 233, 0.045), transparent 32rem),
+    var(--bg-body) !important;
 }
 
 html {
@@ -417,4 +428,201 @@ html:not(.dark) .theme-shell textarea {
   .liquid-glass:hover {
     border-color: rgba(100, 116, 139, 0.2);
   }
+}
+
+@layer components {
+  .ig-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .ig-page-header {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .ig-icon-tile {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.875rem;
+    border: 1px solid rgba(52, 211, 153, 0.24);
+    color: #6ee7b7;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.045));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.16);
+  }
+
+  .ig-surface {
+    border: 1px solid var(--border-ui);
+    border-radius: 1rem;
+    background: var(--surface-elevated);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 16px 44px rgba(0, 0, 0, 0.12);
+  }
+
+  .ig-command-bar {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: 0.625rem;
+    border: 1px solid var(--border-ui);
+    border-radius: 0.875rem;
+    padding: 0.375rem;
+    background: var(--surface-command);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  }
+
+  .ig-input {
+    border: 1px solid var(--border-ui);
+    border-radius: 0.625rem;
+    outline: none;
+    background: color-mix(in srgb, var(--surface-secondary) 76%, transparent);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    transition: border-color 180ms ease-out, box-shadow 180ms ease-out, background-color 180ms ease-out;
+  }
+
+  .ig-input::placeholder {
+    color: #64748b;
+  }
+
+  .ig-input:focus {
+    border-color: rgba(52, 211, 153, 0.42);
+    background: var(--surface-secondary);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.08);
+  }
+
+  .ig-segment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    border: 1px solid var(--border-ui);
+    border-radius: 0.75rem;
+    padding: 0.1875rem;
+    background: color-mix(in srgb, var(--surface-secondary) 76%, transparent);
+  }
+
+  .ig-segment button {
+    display: inline-flex;
+    min-height: 1.75rem;
+    flex: 1 1 0%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3125rem;
+    border-radius: 0.5625rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    white-space: nowrap;
+    color: #94a3b8;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    transition: color 180ms ease-out, background-color 180ms ease-out, box-shadow 180ms ease-out;
+  }
+
+  .ig-segment button:hover {
+    color: var(--text-primary);
+    background: rgba(148, 163, 184, 0.07);
+  }
+
+  .ig-segment button.is-active {
+    color: #ecfdf5;
+    background: #078f70;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(5, 150, 105, 0.2);
+  }
+
+  .ig-primary-button,
+  .ig-secondary-button,
+  .ig-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.625rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    transition: transform 180ms ease-out, border-color 180ms ease-out, background-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  .ig-primary-button {
+    min-height: 2rem;
+    padding: 0.375rem 0.75rem;
+    color: white;
+    background: #078f70;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .ig-primary-button:hover {
+    transform: translateY(-1px);
+    background: #0aa37f;
+  }
+
+  .ig-secondary-button {
+    min-height: 2.25rem;
+    border: 1px solid var(--border-ui);
+    padding: 0.375rem 0.75rem;
+    color: #cbd5e1;
+    background: rgba(148, 163, 184, 0.055);
+  }
+
+  .ig-secondary-button:hover,
+  .ig-icon-button:hover {
+    border-color: rgba(52, 211, 153, 0.24);
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.07);
+  }
+
+  .ig-icon-button {
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--border-ui);
+    color: #94a3b8;
+    background: rgba(148, 163, 184, 0.04);
+  }
+
+  @media (max-width: 639px) {
+    .ig-page-header {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
+    .ig-command-bar {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+html:not(.dark) .ig-icon-tile {
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.22);
+  background: linear-gradient(145deg, rgba(5, 150, 105, 0.1), rgba(8, 145, 178, 0.035));
+}
+
+html:not(.dark) .ig-secondary-button,
+html:not(.dark) .ig-icon-button {
+  color: #475569;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+html:not(.dark) .ig-segment button {
+  color: #64748b;
+}
+
+html:not(.dark) .ig-segment button:hover {
+  color: #17231f;
+}
+
+html:not(.dark) .performance-page [class~="bg-[#070c16]/70"] {
+  background-color: rgba(255, 255, 255, 0.76) !important;
+}
+
+html:not(.dark) .performance-page [class~="bg-[#090f1b]/[0.98]"] {
+  background-color: rgba(255, 255, 255, 0.98) !important;
 }

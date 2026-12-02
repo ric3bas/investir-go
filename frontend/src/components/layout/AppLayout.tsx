@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Sidebar, TopHeader } from '../Navbar';
 import { useRouter } from '../../context/router/RouterContext';
 
@@ -23,8 +23,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 }) => {
   const { currentRoute, navigate } = useRouter();
 
+  useEffect(() => {
+    document.getElementById('app-scroll-area')?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [currentRoute]);
+
   return (
-    <div className="theme-shell app-canvas min-h-screen bg-[#05070d] text-slate-100 flex font-sans selection:bg-emerald-500/20 selection:text-emerald-300 w-full max-w-full overflow-x-hidden">
+    <div className="theme-shell app-canvas flex h-dvh w-full max-w-full overflow-hidden bg-[#05070d] font-sans text-slate-100 selection:bg-emerald-500/20 selection:text-emerald-300">
       <Sidebar
         activeTab={currentRoute}
         setActiveTab={navigate}
@@ -35,7 +39,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         onOpenNovoProvento={onOpenNovoProvento}
         onOpenLancamentos={onOpenLancamentos}
       />
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen w-full max-w-full overflow-x-hidden">
+      <div className="flex h-dvh min-w-0 max-w-full flex-1 flex-col overflow-hidden">
         <TopHeader
           activeTab={currentRoute}
           setActiveTab={navigate}
@@ -46,12 +50,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           onOpenNovoProvento={onOpenNovoProvento}
           onOpenLancamentos={onOpenLancamentos}
         />
-        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto min-w-0 overflow-x-hidden">
-          {children}
-        </main>
-        <footer className="border-t border-white/[0.04] bg-[#070a12]/80 backdrop-blur py-5 text-center text-xs text-slate-500 font-mono">
-          <p>InvestirGo • Plataforma Institucional de Gestão de Investimentos</p>
-        </footer>
+        <div id="app-scroll-area" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+          <main className="app-main mx-auto min-h-full w-full max-w-[1720px] min-w-0 p-3 sm:p-4 lg:p-5">
+            {children}
+          </main>
+        </div>
       </div>
     </div>
   );

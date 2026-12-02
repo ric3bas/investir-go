@@ -111,8 +111,8 @@ export const Sidebar: React.FC<NavigationProps> = ({
   const isLucro = (resumo?.lucroPrejuizoNaoRealizado ?? 0) >= 0;
 
   return (
-    <aside className="hidden lg:flex w-64 flex-col justify-between border-r border-white/[0.06] bg-[#070a12] p-5 shrink-0 select-none z-30 sticky top-0 h-screen overflow-y-auto">
-      <div className="space-y-6">
+    <aside className="z-30 hidden h-dvh w-[232px] shrink-0 select-none flex-col justify-between overflow-y-auto border-r border-white/[0.06] bg-[#070a12]/95 p-4 lg:flex">
+      <div className="space-y-4">
         {/* Brand Logo & Radar Status */}
         <div
           onClick={() => setActiveTab('dashboard')}
@@ -169,7 +169,7 @@ export const Sidebar: React.FC<NavigationProps> = ({
         )}
 
         {/* Grupos de Navegação */}
-        <nav className="space-y-6">
+        <nav className="space-y-4">
           {navigationGroups.map((group) => (
             <div key={group.group} className="space-y-1.5">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2">
@@ -337,7 +337,7 @@ export const TopHeader: React.FC<NavigationProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-white/[0.06] bg-[#070a12]/80 px-3 backdrop-blur-xl sm:h-16 sm:gap-4 sm:px-6">
+      <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#070a12]/90 px-3 shadow-[0_1px_0_rgba(255,255,255,0.025)] backdrop-blur-xl sm:gap-4 sm:px-5">
         {/* Lado Esquerdo: Mobile Hamburger & Breadcrumb */}
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button

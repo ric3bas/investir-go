@@ -189,21 +189,21 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       
       {/* ===================================================================== */}
       {/* 1. PORTFOLIO COMMAND CENTER (HERO MASTER CARD)                        */}
       {/* ===================================================================== */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c1220] via-[#090d18] to-[#070a12] border border-white/[0.08] shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset,0_20px_40px_-15px_rgba(0,0,0,0.8)] p-6 sm:p-8">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c1220] via-[#090d18] to-[#070a12] border border-white/[0.08] shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset,0_20px_40px_-15px_rgba(0,0,0,0.8)] p-4 sm:p-5">
         
         {/* Glow de ambientação financeira */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/[0.06] rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-teal-500/[0.04] rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+        <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           
           {/* Lado Esquerdo: Grande Métrica de Patrimônio */}
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-mono uppercase tracking-widest text-slate-400 font-semibold">
                 Patrimônio Consolidado • Mercado B3
@@ -225,7 +225,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </div>
 
             <div className="flex flex-wrap items-baseline gap-4">
-              <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black font-mono tracking-tight text-white tabular-nums">
+              <h2 className="font-mono text-3xl font-black tracking-tight text-white tabular-nums sm:text-4xl lg:text-5xl">
                 {formatarValor(resumo.saldoAtual)}
               </h2>
 
@@ -258,7 +258,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <button
               onClick={() => onOpenNovaOperacao()}
-              className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider transition shadow-[0_1px_0_0_rgba(255,255,255,0.2)_inset,0_4px_16px_rgba(16,185,129,0.35)]"
+              className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-[0_1px_0_0_rgba(255,255,255,0.2)_inset,0_4px_16px_rgba(16,185,129,0.35)] transition hover:bg-emerald-500 active:bg-emerald-700"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>Lançar Operação</span>
@@ -266,7 +266,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
 
             <button
               onClick={() => onNavigateTab('carteira')}
-              className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-white/[0.08] font-semibold text-xs transition"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.08]"
             >
               <span>Ver Minha Carteira</span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
@@ -275,7 +275,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
 
         {/* Régua de Métricas Secundárias (Ledger de 3 Colunas) */}
-        <div className="mt-8 pt-6 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-white/[0.06] pt-4 sm:grid-cols-3">
           {/* Custo Total Investido */}
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 text-slate-400 text-xs">
@@ -319,11 +319,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
       {/* ===================================================================== */}
       {/* 2. BENTO GRID DE INTELIGÊNCIA E ALOCAÇÃO                             */}
       {/* ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         
         {/* Card 1 (Span 8): Alocação de Patrimônio por Ativo */}
-        <div className="lg:col-span-8 rounded-3xl bg-[#090d18]/90 border border-white/[0.08] p-6 shadow-xl backdrop-blur-xl space-y-6">
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+        <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#090d18]/90 p-4 shadow-xl backdrop-blur-xl lg:col-span-8">
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
                 <PieChartIcon className="w-4 h-4" />
@@ -339,10 +339,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </span>
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-3">
             {/* Donut livre, com rótulos ligados apenas por segmentos retos externos */}
             <div
-              className="h-[340px] sm:h-[390px] relative flex items-center justify-center"
+              className="relative flex h-[280px] items-center justify-center sm:h-[320px]"
               role="img"
               aria-label={`Gráfico de alocação da carteira com ${posicoes.length} ativos`}
             >
@@ -419,7 +419,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
 
         {/* Card 2 (Span 4): Classes de Ativos & Rebalanceamento */}
-        <div className="lg:col-span-4 rounded-3xl bg-[#090d18]/90 border border-white/[0.08] p-6 shadow-xl backdrop-blur-xl flex flex-col justify-between space-y-6">
+        <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-white/[0.08] bg-[#090d18]/90 p-4 shadow-xl backdrop-blur-xl lg:col-span-4">
           <div className="space-y-4">
             <div className="flex items-center gap-2.5 border-b border-white/[0.06] pb-4">
               <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
@@ -432,7 +432,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </div>
 
             {/* Ações */}
-            <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.04] space-y-2">
+            <div className="space-y-2 rounded-xl border border-white/[0.04] bg-white/[0.02] p-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-200">Ações Brasileiras</span>
                 <span className="font-mono font-bold text-emerald-400 text-sm tabular-nums">
@@ -454,7 +454,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </div>
 
             {/* FIIs */}
-            <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.04] space-y-2">
+            <div className="space-y-2 rounded-xl border border-white/[0.04] bg-white/[0.02] p-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-200">Fundos Imobiliários (FIIs)</span>
                 <span className="font-mono font-bold text-cyan-400 text-sm tabular-nums">

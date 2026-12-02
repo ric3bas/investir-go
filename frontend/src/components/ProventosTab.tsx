@@ -58,16 +58,16 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
-        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 via-emerald-500/10 to-teal-500/5 border border-amber-500/30 text-amber-300 shadow-[0_0_24px_-4px_rgba(245,158,11,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
-            <Coins className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+      <div className="flex flex-col justify-between gap-3 pb-1 md:flex-row md:items-center">
+        <div className="flex items-center gap-3">
+          <div className="ig-icon-tile border-amber-500/25 text-amber-300">
+            <Coins className="h-5 w-5 stroke-[1.8]" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">Área de Proventos & Rendimentos</h2>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+            <h2 className="text-lg font-black leading-snug tracking-tight text-slate-100 sm:text-xl">Área de Proventos & Rendimentos</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
               Acompanhe o fluxo de renda passiva (Dividendos, Juros sobre Capital Próprio e Rendimentos de FIIs).
             </p>
           </div>
@@ -83,8 +83,8 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
       </div>
 
       {/* Cards de Métricas de Proventos */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total de Proventos</span>
             <button
@@ -101,7 +101,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
           <p className="text-[11px] text-slate-500 mt-1">{proventos.length} lançamentos efetuados</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
           <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Dividendos (Ações)</span>
           <h3 className="text-xl font-bold text-emerald-400 mt-2">
             {formatarValor(totalDividendos)}
@@ -109,7 +109,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
           <p className="text-[11px] text-slate-500 mt-1">Isentos de imposto de renda</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
           <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">JCP (Juros s/ Capital)</span>
           <h3 className="text-xl font-bold text-cyan-400 mt-2">
             {formatarValor(totalJcp)}
@@ -117,7 +117,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
           <p className="text-[11px] text-slate-500 mt-1">Líquido recebido na conta</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
           <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Rendimentos FIIs</span>
           <h3 className="text-xl font-bold text-teal-400 mt-2">
             {formatarValor(totalRendimentos)}
@@ -128,12 +128,12 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
 
       {/* Gráfico de Proventos se houver dados */}
       {dadosGrafico.length > 0 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
           <div className="flex items-center gap-2 mb-4">
             <Calendar className="w-5 h-5 text-amber-400" />
             <h3 className="font-semibold text-slate-100">Distribuição Mensal de Renda Passiva</h3>
           </div>
-          <div className="h-52">
+          <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dadosGrafico}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -157,7 +157,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
       )}
 
       {/* Filtros e Tabela de Proventos */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />

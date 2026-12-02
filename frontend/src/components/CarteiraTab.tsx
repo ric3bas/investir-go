@@ -80,30 +80,30 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
   const totalProventos = filtered.reduce((acc, p) => acc + p.totalProventosRecebidos, 0);
 
   return (
-    <div className="space-y-6 w-full max-w-full min-w-0 overflow-hidden">
+    <div className="w-full min-w-0 max-w-full space-y-4 overflow-hidden">
 
       {/* Cabeçalho e ações da carteira */}
-      <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between pb-1">
+      <header className="flex flex-col gap-3 pb-1 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
-          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-            <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
-              <Wallet className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+          <div className="flex items-center gap-3">
+            <div className="ig-icon-tile">
+              <Wallet className="h-5 w-5 stroke-[1.8]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-snug">Custódia & Preço Médio</h2>
+                <h2 className="text-lg font-black leading-snug tracking-tight text-white sm:text-xl">Custódia & Preço Médio</h2>
                 <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   {filtered.length} ativos
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+              <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
                 Controle de preço médio fiscal ponderado, cotações a mercado e fluxo de rendimentos.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center xl:justify-end" aria-label="Ações da carteira">
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center xl:justify-end" aria-label="Ações da carteira">
           <button
             onClick={() => onOpenNovaOperacao()}
             className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:-translate-y-0.5 hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 sm:w-auto"
@@ -279,21 +279,21 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
       </div>
 
       {/* Tabela de Carteira Estilo Terminal */}
-      <div className="bg-[#090d18]/90 border border-white/[0.08] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl backdrop-blur-xl w-full max-w-full min-w-0">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#090d18]/90 shadow-2xl backdrop-blur-xl">
         <div className="overflow-x-auto w-full max-w-full">
           <table className="w-full min-w-[850px] text-left text-xs">
             <thead className="bg-[#0c1220] border-b border-white/[0.08] text-slate-400 uppercase tracking-wider font-mono text-[10px] font-bold">
               <tr>
-                <th className="py-3.5 px-4">Ativo</th>
-                <th className="py-3.5 px-3 text-right">Qtd</th>
-                <th className="py-3.5 px-3 text-right text-emerald-400 font-bold">Preço Médio</th>
-                <th className="py-3.5 px-3 text-right text-cyan-400 font-bold">Preço Atual</th>
-                <th className="py-3.5 px-3 text-right">Investido</th>
-                <th className="py-3.5 px-3 text-right text-slate-100 font-bold">Saldo Agora</th>
-                <th className="py-3.5 px-3 text-right">Lucro / Prejuízo</th>
-                <th className="py-3.5 px-3 text-right text-amber-400">Proventos</th>
-                <th className="py-3.5 px-3 text-right">Peso</th>
-                <th className="py-3.5 px-4 text-center">Ações</th>
+                <th className="px-4 py-2.5">Ativo</th>
+                <th className="px-3 py-2.5 text-right">Qtd</th>
+                <th className="px-3 py-2.5 text-right font-bold text-emerald-400">Preço Médio</th>
+                <th className="px-3 py-2.5 text-right font-bold text-cyan-400">Preço Atual</th>
+                <th className="px-3 py-2.5 text-right">Investido</th>
+                <th className="px-3 py-2.5 text-right font-bold text-slate-100">Saldo Agora</th>
+                <th className="px-3 py-2.5 text-right">Lucro / Prejuízo</th>
+                <th className="px-3 py-2.5 text-right text-amber-400">Proventos</th>
+                <th className="px-3 py-2.5 text-right">Peso</th>
+                <th className="px-4 py-2.5 text-center">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.04] text-slate-300">
@@ -313,7 +313,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                   return (
                     <tr key={pos.ativoId} className="hover:bg-white/[0.03] transition-colors group">
                       {/* Ativo */}
-                      <td className="py-3.5 px-4">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2.5">
                           <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold ${pos.tipo === 'FII'
                               ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
@@ -340,32 +340,32 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                       </td>
 
                       {/* Quantidade */}
-                      <td className="py-3.5 px-3 text-right font-mono font-semibold text-slate-200 tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono font-semibold text-slate-200 tabular-nums">
                         {pos.quantidadeCustodia.toLocaleString('pt-BR')}
                       </td>
 
                       {/* Preço Médio */}
-                      <td className="py-3.5 px-3 text-right font-mono font-bold text-emerald-400 tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-emerald-400 tabular-nums">
                         {formatarDinheiro(pos.precoMedio)}
                       </td>
 
                       {/* Preço Atual */}
-                      <td className="py-3.5 px-3 text-right font-mono font-bold text-cyan-400 tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-cyan-400 tabular-nums">
                         {formatarDinheiro(pos.precoAtual)}
                       </td>
 
                       {/* Total Investido */}
-                      <td className="py-3.5 px-3 text-right font-mono text-slate-400 tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono text-slate-400 tabular-nums">
                         {formatarValor(pos.totalInvestido)}
                       </td>
 
                       {/* Saldo Atual */}
-                      <td className="py-3.5 px-3 text-right font-mono font-bold text-white tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-white tabular-nums">
                         {formatarValor(pos.saldoAtual)}
                       </td>
 
                       {/* Lucro / Prejuízo */}
-                      <td className="py-3.5 px-3 text-right font-mono">
+                      <td className="px-3 py-2.5 text-right font-mono">
                         <span className={`font-bold block tabular-nums ${isPosLucro ? 'text-emerald-400' : 'text-rose-400'}`}>
                           {esconderValores ? '••••••••' : `${isPosLucro ? '+' : ''}${pos.variacaoReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`}
                         </span>
@@ -375,7 +375,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                       </td>
 
                       {/* Proventos */}
-                      <td className="py-3.5 px-3 text-right font-mono font-bold text-amber-400 tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-amber-400 tabular-nums">
                         {pos.totalProventosRecebidos > 0 ? (
                           formatarValor(pos.totalProventosRecebidos)
                         ) : (
@@ -384,12 +384,12 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                       </td>
 
                       {/* Peso na carteira */}
-                      <td className="py-3.5 px-3 text-right font-mono text-slate-400 font-semibold tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono font-semibold text-slate-400 tabular-nums">
                         {pos.percentualCarteira.toFixed(1)}%
                       </td>
 
                       {/* Ações */}
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="px-4 py-2.5 text-center">
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             title="Comprar mais cotas"

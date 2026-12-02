@@ -132,18 +132,18 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
   const categoriasDisponiveis = ['TODAS', 'Proventos', 'Fato Relevante', 'Resultado', 'Analise'];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header da Página */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
-        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 via-emerald-500/10 to-teal-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
-            <Newspaper className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+      <div className="flex flex-col justify-between gap-3 pb-1 md:flex-row md:items-center">
+        <div className="flex items-center gap-3">
+          <div className="ig-icon-tile">
+            <Newspaper className="h-5 w-5 stroke-[1.8]" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
+            <h2 className="text-lg font-black leading-snug tracking-tight text-slate-100 sm:text-xl">
               Acompanhamento Diário & Notícias dos Favoritos
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+            <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
               Mantenha-se informado sobre dividendos, fatos relevantes e oscilações dos seus ativos preferidos da B3.
             </p>
           </div>
@@ -263,7 +263,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
               return (
                 <div
                   key={ativo.id}
-                  className="bg-slate-900 border border-slate-800 hover:border-amber-500/40 rounded-2xl p-4 transition group flex flex-col justify-between"
+              className="group flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900 p-3 transition hover:border-amber-500/40"
                 >
                   <div>
                     <div className="flex items-start justify-between">
@@ -332,7 +332,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
       </div>
 
       {/* SEÇÃO 2: FEED DE NOTÍCIAS COM FILTROS */}
-      <div id="secao-noticias" className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-xl space-y-4 sm:space-y-5 w-full max-w-full overflow-hidden">
+      <div id="secao-noticias" className="w-full max-w-full space-y-4 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-3.5 shadow-xl sm:p-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">

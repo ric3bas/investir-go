@@ -181,17 +181,17 @@ export const FiscalTab: React.FC = () => {
 
   return (
     <main className="mx-auto w-full max-w-[1500px] space-y-4 sm:space-y-5">
-      <header className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end pb-1">
-        <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-          <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-cyan-500/5 border border-emerald-500/30 text-emerald-300 shadow-[0_0_24px_-4px_rgba(16,185,129,0.22),inset_0_1px_0_0_rgba(255,255,255,0.15)] ring-1 ring-white/[0.05] shrink-0 mt-0.5 sm:mt-0">
-            <Scale className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
+      <header className="flex flex-col justify-between gap-3 pb-1 xl:flex-row xl:items-center">
+        <div className="flex items-center gap-3">
+          <div className="ig-icon-tile">
+            <Scale className="h-5 w-5 stroke-[1.8]" />
           </div>
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
               Central fiscal do investidor
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-snug">Apuração mensal & DARF</h2>
-            <p className="mt-1 max-w-3xl text-xs sm:text-sm leading-relaxed text-slate-400">
+            <h2 className="text-lg font-black leading-snug tracking-tight text-white sm:text-xl">Apuração mensal & DARF</h2>
+            <p className="mt-0.5 max-w-3xl text-[11px] text-slate-500 sm:text-xs">
               Memória de cálculo construída com as compras e vendas da sua conta, separando operações comuns, day trade e FIIs.
             </p>
           </div>
@@ -205,7 +205,7 @@ export const FiscalTab: React.FC = () => {
 
       <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#080d18] shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_24px_70px_rgba(0,0,0,0.22)] sm:rounded-3xl">
         <div className="grid xl:grid-cols-[1.12fr_0.88fr]">
-          <div className="relative overflow-hidden p-4 sm:p-7">
+          <div className="relative overflow-hidden p-4 sm:p-5">
             <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-emerald-500/[0.08] blur-3xl" />
             <div className="relative grid items-start gap-4 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
               <div>
@@ -284,7 +284,7 @@ export const FiscalTab: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-t border-white/[0.07] bg-[#0b111e] p-4 sm:p-7 xl:border-l xl:border-t-0">
+          <div className="border-t border-white/[0.07] bg-[#0b111e] p-4 sm:p-5 xl:border-l xl:border-t-0">
             <div className="mb-5 flex items-center gap-2"><Calculator className="h-4 w-4 text-emerald-300" /><h3 className="text-sm font-bold text-white">Como chegamos ao valor</h3></div>
             <div className="space-y-3 text-sm">
               <LinhaCalculo label="Base tributável comum" valor={moeda(mes.baseTributavelComum)} detalhe="15%" />
@@ -339,7 +339,7 @@ export const FiscalTab: React.FC = () => {
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[1fr_0.72fr]">
-        <div className="rounded-2xl border border-white/[0.07] bg-[#090e18] p-4 sm:rounded-3xl sm:p-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#090e18] p-4 sm:p-5">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Memória mensal</span><h3 className="mt-1 text-lg font-black text-white">Resultados por modalidade</h3></div>
             <span className="font-mono text-xs text-slate-500">Vendas comuns: {moeda(totalVendasComuns)}</span>
@@ -356,7 +356,7 @@ export const FiscalTab: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-[#090e18] p-4 sm:rounded-3xl sm:p-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#090e18] p-4 sm:p-5">
           <div className="mb-5 flex items-center gap-2"><ArrowDownRight className="h-4 w-4 text-rose-300" /><h3 className="text-sm font-bold text-white">Prejuízos a compensar</h3></div>
           <p className="font-mono text-3xl font-black tabular-nums text-slate-100">{moeda(totalPrejuizo)}</p>
           <p className="mt-2 text-xs leading-5 text-slate-500">Saldo transportado para os meses seguintes, preservando a separação legal entre as modalidades.</p>

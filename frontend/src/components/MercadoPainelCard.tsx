@@ -56,8 +56,8 @@ export const MercadoPainelCard: React.FC = () => {
   }, [carregar]);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#080d17] shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_20px_55px_rgba(0,0,0,0.2)]">
-      <header className="flex flex-col gap-4 border-b border-white/[0.06] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080d17] shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_20px_55px_rgba(0,0,0,0.2)]">
+      <header className="flex flex-col gap-3 border-b border-white/[0.06] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/10 text-emerald-300">
             <Activity className="h-4 w-4" />
@@ -138,7 +138,7 @@ const IndicadorCard: React.FC<{
   );
 
   if (!indicador) {
-    return <div className="flex min-h-72 items-center justify-center bg-[#090e18] p-6 text-sm text-slate-500">Indicador indisponível.</div>;
+    return <div className="flex min-h-56 items-center justify-center bg-[#090e18] p-4 text-sm text-slate-500">Indicador indisponível.</div>;
   }
 
   const positivo = indicador.variacaoPercentual >= 0;
@@ -149,7 +149,7 @@ const IndicadorCard: React.FC<{
     : `R$ ${reais.format(indicador.valor)}`;
 
   return (
-    <article className="min-w-0 bg-[#090e18] p-4 sm:p-6">
+    <article className="min-w-0 bg-[#090e18] p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.035]" style={{ color: cor }}>
@@ -168,9 +168,9 @@ const IndicadorCard: React.FC<{
         </span>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-mono text-2xl font-black tracking-tight text-white tabular-nums sm:text-3xl">{valorFormatado}</p>
+          <p className="font-mono text-2xl font-black tracking-tight text-white tabular-nums">{valorFormatado}</p>
           <p className="mt-1 text-[10px] text-slate-500">Atualizado em {dataHora.format(new Date(indicador.atualizadoEm))}</p>
         </div>
         <div className="flex gap-4 text-right text-[10px]">
@@ -179,7 +179,7 @@ const IndicadorCard: React.FC<{
         </div>
       </div>
 
-      <div className="mt-4 h-36 w-full sm:h-40" role="img" aria-label={`Gráfico de ${indicador.nome} nos últimos ${periodo} dias`}>
+      <div className="mt-3 h-28 w-full sm:h-32" role="img" aria-label={`Gráfico de ${indicador.nome} nos últimos ${periodo} dias`}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={dados} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
             <defs>
@@ -216,10 +216,10 @@ const MercadoTooltip: React.FC<{ active?: boolean; payload?: any[]; label?: stri
 };
 
 const IndicadorSkeleton = () => (
-  <div className="min-h-72 animate-pulse bg-[#090e18] p-6">
+  <div className="min-h-56 animate-pulse bg-[#090e18] p-4">
     <div className="h-4 w-28 rounded bg-white/[0.06]" />
     <div className="mt-5 h-8 w-44 rounded bg-white/[0.07]" />
-    <div className="mt-8 h-36 rounded-2xl bg-white/[0.035]" />
+    <div className="mt-6 h-28 rounded-xl bg-white/[0.035]" />
   </div>
 );
 
