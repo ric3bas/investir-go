@@ -532,7 +532,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Rendimento com dividendos</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Dividend Yield</span>
                       <span className="text-lg font-black text-amber-400 font-mono mt-1 block">
                         {infoEmpresa.indicadores.dividendYield.toFixed(2)}%
                       </span>
@@ -831,7 +831,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                 </div>
 
                 <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                  <span className="text-[10px] uppercase font-semibold text-slate-400 block">Rendimento atual com dividendos</span>
+                  <span className="text-[10px] uppercase font-semibold text-slate-400 block">Dividend Yield atual</span>
                   <span className="text-sm font-bold text-amber-400 font-mono mt-0.5 block">
                     {ativo.dividendYield > 0 ? `${ativo.dividendYield.toFixed(2)}% a.a.` : '0.00%'}
                   </span>

@@ -28,13 +28,27 @@ coverage/
 *.coverage
 *.lcov
 
-# Sensitive / Environment Configuration files
-appsettings.Production.json
-appsettings.*.local.json
-appsettings.local.json
-secrets.json
+# Local configuration and secrets
+**/appsettings.*.local.json
+**/appsettings.Development.local.json
+**/appsettings.Local.json
+**/appsettings.Production.json
+**/appsettings.Staging.json
+**/appsettings.*.json
+**/appsettings.Development.json
+**/secrets.json
+**/secrets.*.json
+**/Properties/launchSettings.local.json
+**/Properties/serviceDependencies.local.json
+**/Properties/serviceDependencies.*.json
+**/*.usersecrets
 *.pfx
+*.p12
+*.key
+*.pem
 *.publishsettings
+.envrc
+.secrets/
 
 # ===================================================
 # Node / Frontend (React, Vite, TypeScript)
@@ -56,6 +70,7 @@ pnpm-debug.log*
 .env.*
 !.env.example
 !.env.template
+!.env.*.example
 
 # Editor directories and files
 .vscode/*

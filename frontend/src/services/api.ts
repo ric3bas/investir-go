@@ -19,6 +19,19 @@ import {
   ImportacaoB3Resultado
 } from '../types';
 import { NOTICIAS_MERCADO } from '../utils/marketData';
+import type { BazinAnalysis } from '../domain/bazin/types';
+
+export interface EmpresaPesquisaFundamentalista {
+  ticker: string;
+  nome: string;
+  nomeLongo?: string | null;
+  setor?: string | null;
+  subsetor?: string | null;
+  logoUrl?: string | null;
+  preco?: number | null;
+  variacaoPercentual?: number | null;
+  consultadoEm: string;
+}
 
 type PerformanceApiItem = Omit<PerformanceAtivo, 'ativo'>;
 interface PerformanceApiResponse {
@@ -70,6 +83,21 @@ export const InvestirApi = {
     const { data } = await authClient.get('/mercado/painel', {
       params: { forcar },
       timeout: 20_000,
+    });
+    return data;
+  },
+
+  pesquisarEmpresasFundamentalistas: async (busca: string): Promise<EmpresaPesquisaFundamentalista[]> => {
+    const { data } = await authClient.get('/analise-fundamentalista/empresas', {
+      params: { busca },
+      timeout: 15_000,
+    });
+    return Array.isArray(data) ? data : [];
+  },
+
+  analisarEmpresa: async (ticker: string): Promise<BazinAnalysis> => {
+    const { data } = await authClient.get<BazinAnalysis>(`/analise-fundamentalista/${encodeURIComponent(ticker)}`, {
+      timeout: 45_000,
     });
     return data;
   },

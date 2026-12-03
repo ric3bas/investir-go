@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { InvestirApi } from '../services/api';
-import { STORAGE_KEYS, API_CONFIG } from '../config/appConfig';
+import { STORAGE_KEYS } from '../config/appConfig';
 
 export interface CotacaoDolar {
   cotacao: number;
@@ -49,46 +49,19 @@ export const useCotacaoDolar = (): CotacaoDolar => {
     try {
       setCarregando(true);
 
-      // 1. Tenta obter pelo backend próprio (/mercado/painel)
-      try {
-        const data = await InvestirApi.getPainelMercado(forcar);
-        if (data && data.dolar && data.dolar.valor > 0) {
-          const c = data.dolar.valor;
-          const v = data.dolar.variacaoPercentual;
-          const mx = data.dolar.maxima;
-          const mn = data.dolar.minima;
-          const dh = new Date(data.dolar.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-          setCotacao(c);
-          setVariacao(v);
-          setMaxima(mx);
-          setMinima(mn);
-          setDataHora(dh);
-          salvarCache({ cotacao: c, variacao: v, maxima: mx, minima: mn, dataHora: dh });
-          return;
-        }
-      } catch {
-        // Falha no backend; continua para fallback direto via navegador
-      }
-
-      // 2. Fallback direto pelo navegador (evita bloqueios de IP de nuvem/servidor)
-      const res = await fetch(`${API_CONFIG.AWESOME_API_URL}/last/USD-BRL`);
-      if (res.ok) {
-        const json = await res.json();
-        const usd = json.USDBRL;
-        if (usd && Number(usd.bid) > 0) {
-          const c = Number(usd.bid);
-          const v = Number(usd.pctChange) || 0;
-          const mx = Number(usd.high) || c;
-          const mn = Number(usd.low) || c;
-          const dh = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-          setCotacao(c);
-          setVariacao(v);
-          setMaxima(mx);
-          setMinima(mn);
-          setDataHora(dh);
-          salvarCache({ cotacao: c, variacao: v, maxima: mx, minima: mn, dataHora: dh });
-          return;
-        }
+      const data = await InvestirApi.getPainelMercado(forcar);
+      if (data?.dolar && data.dolar.valor > 0) {
+        const c = data.dolar.valor;
+        const v = data.dolar.variacaoPercentual;
+        const mx = data.dolar.maxima;
+        const mn = data.dolar.minima;
+        const dh = new Date(data.dolar.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        setCotacao(c);
+        setVariacao(v);
+        setMaxima(mx);
+        setMinima(mn);
+        setDataHora(dh);
+        salvarCache({ cotacao: c, variacao: v, maxima: mx, minima: mn, dataHora: dh });
       }
     } catch {
       // Preserva o último valor sem sobrescrever

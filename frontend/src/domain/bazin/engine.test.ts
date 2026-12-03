@@ -28,6 +28,16 @@ describe('motor de análise fundamentalista multimétodo', () => {
     expect(analysis.metrics.advancedBazinPrice.value).toBeCloseTo(16.6667, 3);
   });
 
+  it('apresenta o indicador de dividendos como Dividend Yield', () => {
+    const analysis = analyzeBazin(partialDataset({
+      price: 13.39,
+      periods: [{ year: 2026, dilutedShares: 100, dividendsRecurring: 119 }],
+    }));
+
+    expect(analysis.metrics.dividendYield.label).toBe('Dividend Yield');
+    expect(analysis.metrics.dividendYield.value).toBeCloseTo(1.19 / 13.39, 6);
+  });
+
   it('retorna N/D em divisões por zero e não inventa métricas ausentes', () => {
     const analysis = analyzeBazin(partialDataset({
       periods: [{ year: 2025, revenue: 0, netIncome: 100, dilutedShares: 0, currentLiabilities: 0 }],

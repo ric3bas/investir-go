@@ -13,6 +13,7 @@ using InvestirGo.API.Infrastructure.Services;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Options;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,23 +40,43 @@ builder.Host.UseSerilog();
 builder.Services.Configure<SecurityOptions>(builder.Configuration.GetSection(SecurityOptions.SectionName));
 var securityOptions = builder.Configuration.GetSection(SecurityOptions.SectionName).Get<SecurityOptions>() ?? new SecurityOptions();
 
-// Em produção, segredos ausentes devem interromper a inicialização. Gerar uma
-// chave fixa dentro do código faria todas as instalações compartilharem o mesmo segredo.
-if (builder.Environment.IsProduction())
+// Segredos ausentes ou inválidos devem interromper a inicialização com uma
+// orientação clara. Em desenvolvimento, mantenha-os no .NET User Secrets;
+// em produção, injete-os pelo ambiente ou pelo cofre da infraestrutura.
+var jwtSecret = securityOptions.Jwt.SecretKey ?? string.Empty;
+var jwtKeyBytes = Encoding.UTF8.GetBytes(jwtSecret);
+if (jwtKeyBytes.Length < 32)
 {
-    if (string.IsNullOrWhiteSpace(securityOptions.Jwt.SecretKey) ||
-        securityOptions.Jwt.SecretKey.Contains("DevSecretKey", StringComparison.OrdinalIgnoreCase) ||
-        Encoding.UTF8.GetByteCount(securityOptions.Jwt.SecretKey) < 32)
-    {
-        throw new InvalidOperationException(
-            "Security__Jwt__SecretKey é obrigatório em produção e deve ter pelo menos 32 bytes.");
-    }
+    throw new InvalidOperationException(
+        "A chave JWT está ausente ou é curta. Configure Security:Jwt:SecretKey com pelo menos 32 bytes " +
+        "(.NET User Secrets no desenvolvimento ou Security__Jwt__SecretKey no ambiente)."
+    );
+}
 
-    if (string.IsNullOrWhiteSpace(securityOptions.Totp.EncryptionKeyBase64))
-    {
-        throw new InvalidOperationException(
-            "Security__Totp__EncryptionKeyBase64 é obrigatório em produção.");
-    }
+if (builder.Environment.IsProduction() &&
+    jwtSecret.Contains("DevSecretKey", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException("A chave JWT de desenvolvimento não pode ser usada em produção.");
+}
+
+byte[] totpEncryptionKey;
+try
+{
+    totpEncryptionKey = Convert.FromBase64String(securityOptions.Totp.EncryptionKeyBase64 ?? string.Empty);
+}
+catch (FormatException)
+{
+    throw new InvalidOperationException(
+        "Security:Totp:EncryptionKeyBase64 deve ser uma chave Base64 válida de exatamente 32 bytes."
+    );
+}
+
+if (totpEncryptionKey.Length != 32)
+{
+    throw new InvalidOperationException(
+        "A chave TOTP está ausente ou inválida. Configure Security:Totp:EncryptionKeyBase64 com 32 bytes em Base64 " +
+        "(.NET User Secrets no desenvolvimento ou Security__Totp__EncryptionKeyBase64 no ambiente)."
+    );
 }
 
 // ----------------------------------------------------------------------------
@@ -111,6 +132,7 @@ builder.Services.AddScoped<ImportacaoB3Service>();
 
 // Serviços de Mercado Real
 builder.Services.AddHttpClient<MarketDataService>();
+builder.Services.AddHttpClient<FundamentalAnalysisService>();
 builder.Services.AddHttpClient("AwesomeApi", client =>
 {
     var awesomeApiUrl = builder.Configuration["MarketData:AwesomeApiUrl"]
@@ -138,24 +160,32 @@ builder.Services.AddHostedService<CotacaoBackgroundService>();
 // ----------------------------------------------------------------------------
 // 5. Autenticação JWT com Validação de Tempo Real (Token Version & Active Check)
 // ----------------------------------------------------------------------------
-var jwtKeyBytes = Encoding.UTF8.GetBytes(securityOptions.Jwt.SecretKey);
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 })
-.AddJwtBearer(options =>
+.AddJwtBearer();
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+.Configure<IOptions<SecurityOptions>>((options, configuredSecurityOptions) =>
 {
-    options.RequireHttpsMetadata = builder.Environment.IsProduction() || securityOptions.EnforceHttps;
+    var configuredSecurity = configuredSecurityOptions.Value;
+    var configuredJwt = configuredSecurity.Jwt;
+    var configuredJwtKeyBytes = Encoding.UTF8.GetBytes(configuredJwt.SecretKey ?? string.Empty);
+    if (configuredJwtKeyBytes.Length < 32)
+        throw new InvalidOperationException("A chave JWT configurada deve possuir pelo menos 32 bytes.");
+
+    options.RequireHttpsMetadata = builder.Environment.IsProduction() || configuredSecurity.EnforceHttps;
     options.SaveToken = false; // Não armazena token em memória de contexto além do necessário
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
-        ValidIssuer = securityOptions.Jwt.Issuer,
+        ValidIssuer = configuredJwt.Issuer,
         ValidateAudience = true,
-        ValidAudience = securityOptions.Jwt.Audience,
+        ValidAudience = configuredJwt.Audience,
         ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(jwtKeyBytes),
+        IssuerSigningKey = new SymmetricSecurityKey(configuredJwtKeyBytes),
         ValidateLifetime = true,
         ClockSkew = TimeSpan.Zero, // Sem tolerância de drift de relógio para expiração estrita
         ValidAlgorithms = [SecurityAlgorithms.HmacSha256]

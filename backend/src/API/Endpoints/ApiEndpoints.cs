@@ -44,6 +44,48 @@ public static class ApiEndpoints
             }
         }).WithTags("Mercado").RequireAuthorization();
 
+        // ----------------- ANÁLISE FUNDAMENTALISTA SOB DEMANDA -----------------
+        group.MapGet("/analise-fundamentalista/empresas", async (
+            string? busca,
+            FundamentalAnalysisService analysisService,
+            CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(busca) || busca.Trim().Length < 2)
+                return Results.Ok(Array.Empty<EmpresaPesquisaDto>());
+
+            try
+            {
+                var empresas = await analysisService.PesquisarEmpresasAsync(busca, cancellationToken);
+                return Results.Ok(empresas);
+            }
+            catch (MarketDataException ex)
+            {
+                return Results.Problem(
+                    detail: ex.Message,
+                    statusCode: StatusCodes.Status502BadGateway,
+                    title: "Pesquisa de empresas indisponível");
+            }
+        }).WithTags("Análise fundamentalista").RequireAuthorization();
+
+        group.MapGet("/analise-fundamentalista/{ticker}", async (
+            string ticker,
+            FundamentalAnalysisService analysisService,
+            CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var analysis = await analysisService.AnalisarAsync(ticker, cancellationToken);
+                return Results.Ok(analysis);
+            }
+            catch (MarketDataException ex)
+            {
+                return Results.Problem(
+                    detail: ex.Message,
+                    statusCode: StatusCodes.Status502BadGateway,
+                    title: "Análise fundamentalista indisponível");
+            }
+        }).WithTags("Análise fundamentalista").RequireAuthorization();
+
         // ----------------- APURACAO FISCAL / DARF -----------------
         group.MapGet("/fiscal/apuracao", async (int? ano, IApuracaoFiscalService fiscalService, ICurrentUserService currentUser) =>
         {

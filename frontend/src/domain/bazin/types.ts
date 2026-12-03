@@ -1,4 +1,12 @@
-export type BazinDataKind = 'demonstration' | 'imported' | 'partial';
+export type BazinDataKind = 'demonstration' | 'imported' | 'partial' | 'live';
+
+export interface BazinDataSource {
+  name: string;
+  description: string;
+  url: string;
+  consultedAt: string;
+  referenceAt?: string | null;
+}
 
 export interface BazinFinancialPeriod {
   year: number;
@@ -33,6 +41,10 @@ export interface BazinDataset {
   source: string;
   dataKind: BazinDataKind;
   periods: BazinFinancialPeriod[];
+  quoteAsOf?: string | null;
+  financialStatementsAsOf?: string | null;
+  dividendWindowStart?: string | null;
+  dividendWindowEnd?: string | null;
   assumptions?: {
     targetDividendYield?: number;
     wacc?: number;
@@ -106,6 +118,7 @@ export interface BazinAnalysis {
   dataCoverage: number;
   alerts: string[];
   dcfScenarios: BazinDcfScenario[];
+  sources?: BazinDataSource[];
 }
 
 export interface BazinComparison {

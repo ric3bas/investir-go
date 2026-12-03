@@ -68,9 +68,9 @@ const navigationGroups = [
   {
     group: 'Mercado',
     items: [
-      { id: 'fundamentalista', label: 'Raio-X Fundamentalista', icon: Scale },
+      { id: 'fundamentalista', label: 'Análise fundamentalista', icon: Scale },
       { id: 'noticias', label: 'Notícias e favoritos', icon: Newspaper },
-      { id: 'proventos', label: 'Dividendos e rendimentos', icon: Coins },
+      { id: 'proventos', label: 'Proventos recebidos', icon: Coins },
     ]
   },
   {
@@ -208,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }`}
                     >
                       <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-400'}`} />
-                      {!sidebarRecolhida && <span className="min-w-0 text-left leading-[1.25]">{tab.label}</span>}
+                      {!sidebarRecolhida && <span className="min-w-0 whitespace-nowrap text-left leading-[1.25]">{tab.label}</span>}
                       {badge !== undefined && !sidebarRecolhida && (
                         <span className="justify-self-end rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
                           {badge}
@@ -347,8 +347,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     dashboard: 'Visão geral',
     carteira: 'Carteira',
     performance: 'Altas e baixas',
-    fundamentalista: 'Raio-X Fundamentalista',
-    proventos: 'Dividendos',
+    fundamentalista: 'Análise fundamentalista',
+    proventos: 'Proventos',
     noticias: 'Notícias',
     fiscal: 'Apuração & DARF',
     admin: 'Administrador',
@@ -507,9 +507,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                             : 'text-slate-400 hover:text-white border-transparent'
                           }`}
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
                           <tab.icon className="w-4 h-4" />
-                          <span>{tab.label}</span>
+                          <span className="whitespace-nowrap">{tab.label}</span>
                         </div>
                       </button>
                     ))}

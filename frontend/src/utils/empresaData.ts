@@ -614,7 +614,7 @@ export function getInformacoesEmpresa(ativo: Ativo): InformacoesEmpresa {
       destaquesOperacionais: [
         `Ativo de classe ${ativo.tipo} com negociação diária no book de ofertas da B3.`,
         'Gestão de recursos especializada com auditoria independente periódica.',
-        `Rendimento estimado com dividendos de ${ativo.dividendYield.toFixed(2)}% ao ano.`,
+        `Dividend Yield estimado de ${ativo.dividendYield.toFixed(2)}% ao ano.`,
       ],
       indicadores: {
         pvp: Number((Math.random() * 0.2 + 0.92).toFixed(2)),

@@ -23,12 +23,9 @@ public sealed class MarketDataService
         IHttpClientFactory? httpClientFactory = null)
     {
         _httpClient = httpClient;
-        var baseUrl = configuration["MarketData:BaseUrl"] ?? configuration["BRAPI_BASE_URL"] ?? "https://brapi.dev/api/";
+        var baseUrl = configuration["MarketData:BaseUrl"] ?? "https://brapi.dev/api/";
         _httpClient.BaseAddress ??= new Uri(baseUrl);
-        _apiKey = configuration["MarketData:BrapiKey"]
-            ?? configuration["BRAPI_KEY"]
-            ?? configuration["MarketData__BrapiKey"]
-            ?? throw new InvalidOperationException("MarketData:BrapiKey ou BRAPI_KEY não configurada.");
+        _apiKey = configuration["MarketData:BrapiKey"] ?? string.Empty;
         _historicoRepository = historicoRepository;
         _ativoRepository = ativoRepository;
         _httpClientFactory = httpClientFactory;

@@ -207,7 +207,7 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
             </div>
 
             <div className="min-w-0">
-              <label className="block text-xs font-medium text-slate-300 mb-1">Rendimento anual com dividendos (%)</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Dividend Yield anual (%)</label>
               <input
                 type="number"
                 step="0.01"

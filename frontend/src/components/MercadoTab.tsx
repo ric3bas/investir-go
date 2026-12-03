@@ -291,7 +291,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Rendimento com dividendos</span>
+                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Dividend Yield</span>
                     <span className="text-xs font-bold text-amber-400 font-mono">
                       {ativo.dividendYield > 0 ? `${ativo.dividendYield.toFixed(2)}% a.a.` : '-'}
                     </span>

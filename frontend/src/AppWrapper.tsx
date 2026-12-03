@@ -216,7 +216,7 @@ export const AppWrapper: React.FC = () => {
             {currentRoute === 'dashboard' && <DashboardPage resumo={resumo} posicoes={posicoes} onNavigateTab={navigate} onOpenNovaOperacao={handleOpenNovaOperacao} />}
             {currentRoute === 'carteira' && <CarteiraTab posicoes={posicoes} onOpenNovaOperacao={handleOpenNovaOperacao} onOpenNovoProvento={handleOpenNovoProvento} onOpenLancamentos={() => setModalLancamentosOpen(true)} onOpenImportacaoB3={() => setModalImportacaoB3Open(true)} onSelectTicker={(ticker) => { const at = ativos.find((a) => a.ticker.toUpperCase() === ticker.toUpperCase()); if (at) handleSelectAtivo(at); }} onAtualizarPrecos={handleAtualizarPrecos} carregandoPrecos={carregandoPrecos} />}
             {currentRoute === 'performance' && <PerformanceTab ativos={ativos} favoritos={favoritos} onToggleFavorito={handleToggleFavorito} onSelectAtivo={handleSelectAtivo} onCadastrarAtivo={handleOpenCadastrarAtivo} onSalvarAtivoRapido={handleCadastrarAtivo} onAtualizarPrecos={handleAtualizarPrecos} carregandoPrecos={carregandoPrecos} />}
-            {currentRoute === 'fundamentalista' && <FundamentalAnalysisTab ativos={ativos} />}
+            {currentRoute === 'fundamentalista' && <FundamentalAnalysisTab />}
             {currentRoute === 'noticias' && <NoticiasFavoritosTab key={noticiasTickerFiltro || 'noticias-geral'} ativos={ativos} favoritos={favoritos} initialTickerFiltro={noticiasTickerFiltro} onToggleFavorito={handleToggleFavorito} onSelectAtivo={handleSelectAtivo} />}
             {currentRoute === 'proventos' && <ProventosTab proventos={proventos} onOpenNovoProvento={handleOpenNovoProvento} onExcluirProvento={handleExcluirProvento} />}
             {currentRoute === 'fiscal' && <FiscalTab />}

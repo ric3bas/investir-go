@@ -21,6 +21,7 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
                 ["Security:EnforceHttps"] = "false", // Facilita execução em TestServer HTTP
                 ["Security:Jwt:SecretKey"] = "InvestirGo_DevSecretKey_AtLeast32Bytes_ChangeInProduction2026!",
                 ["Security:Jwt:AccessTokenLifetimeMinutes"] = "1",
+                ["Security:Totp:EncryptionKeyBase64"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
                 ["Security:Session:GraceWindowSeconds"] = "5"
             });
         });
