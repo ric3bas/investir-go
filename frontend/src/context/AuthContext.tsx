@@ -90,7 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return res;
     } catch (err: any) {
-      const msg = err.response?.data?.detail || err.response?.data?.message || 'Código MFA inválido.';
+      const msg = err.response?.data?.detail || err.response?.data?.message || 'Código de verificação inválido.';
       setError(msg);
       throw new Error(msg);
     }

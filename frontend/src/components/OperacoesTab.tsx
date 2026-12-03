@@ -44,9 +44,9 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
             <ArrowDownUp className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">Registro de Compras e Vendas</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">Compras e vendas</h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
-              Lançamentos históricos conforme sua planilha de controle.
+              Consulte e registre as movimentações da sua carteira.
             </p>
           </div>
         </div>
@@ -57,7 +57,7 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Filtrar ticker ou nome..."
+              placeholder="Filtrar por código ou nome..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 pr-3 py-1.5 text-xs rounded-lg bg-slate-900 border border-slate-800 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
@@ -91,7 +91,7 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow"
           >
             <Plus className="w-4 h-4" />
-            <span>Novo Lançamento</span>
+            <span>Registrar compra ou venda</span>
           </button>
         </div>
       </div>
@@ -99,10 +99,10 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
       {/* Barra de Resumo */}
       <div className="flex items-center justify-between bg-slate-900/60 border border-slate-800 p-4 rounded-xl text-xs">
         <span className="text-slate-400">
-          Mostrando <strong className="text-slate-200">{filtered.length}</strong> de {operacoes.length} lançamentos
+          Mostrando <strong className="text-slate-200">{filtered.length}</strong> de {operacoes.length} registros
         </span>
         <div>
-          <span className="text-slate-400 mr-2">Volume Total Filtrado:</span>
+          <span className="text-slate-400 mr-2">Valor total filtrado:</span>
           <span className="font-bold text-slate-100 text-sm">
             {totalOperado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
           </span>
@@ -167,7 +167,7 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
                 {/* Linha 3: Qtd x Preço e Totais */}
                 <div className="flex items-center justify-between pt-1 border-t border-slate-800/40">
                   <div className="text-slate-300 font-mono">
-                    <span>{op.quantidade.toLocaleString('pt-BR')} cotas</span>
+                    <span>{op.quantidade.toLocaleString('pt-BR')} unidades</span>
                     <span className="mx-1 text-slate-500">×</span>
                     <span className="text-emerald-400 font-semibold">
                       {op.precoUnitario.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
@@ -198,13 +198,13 @@ export const OperacoesTab: React.FC<OperacoesTabProps> = ({
             <thead className="bg-slate-950/70 border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold">
               <tr>
                 <th className="py-3 px-4">Data</th>
-                <th className="py-3 px-4">Empresa / Fundo</th>
-                <th className="py-3 px-3">Ticker</th>
-                <th className="py-3 px-3 text-right">Qtd</th>
-                <th className="py-3 px-3 text-right font-bold text-emerald-400">Preço Compra/Venda</th>
-                <th className="py-3 px-3 text-right">Valor Total</th>
-                <th className="py-3 px-3 text-right font-bold text-cyan-400">Preço Agora</th>
-                <th className="py-3 px-3 text-right font-bold text-slate-200">Valor Agora</th>
+                <th className="py-3 px-4">Empresa ou fundo</th>
+                <th className="py-3 px-3">Código</th>
+                <th className="py-3 px-3 text-right">Quantidade</th>
+                <th className="py-3 px-3 text-right font-bold text-emerald-400">Preço por unidade</th>
+                <th className="py-3 px-3 text-right">Valor total</th>
+                <th className="py-3 px-3 text-right font-bold text-cyan-400">Preço atual</th>
+                <th className="py-3 px-3 text-right font-bold text-slate-200">Valor atual</th>
                 <th className="py-3 px-3 text-center">Operação</th>
                 <th className="py-3 px-4 text-center">Ações</th>
               </tr>

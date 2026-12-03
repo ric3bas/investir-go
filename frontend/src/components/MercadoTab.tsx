@@ -59,7 +59,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
       await onAtualizarCotacao(id, preco);
       setEditandoId(null);
     } catch (err) {
-      alert('Erro ao atualizar cotação.');
+      alert('Não foi possível atualizar o preço do ativo.');
     } finally {
       setSalvando(false);
     }
@@ -80,14 +80,14 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-xl sm:text-2xl font-black text-slate-100 tracking-tight leading-snug">
-                Top 30 Melhores Ativos da B3
+                30 ativos em destaque
               </h2>
               <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
-                15 Ações + 15 FIIs
+                15 ações + 15 fundos imobiliários
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
-              Clique em qualquer ativo para abrir o modal de análise com gráfico histórico de até 5 anos.
+              Escolha um ativo para ver seus dados e o histórico de preço de até 5 anos.
             </p>
           </div>
         </div>
@@ -97,7 +97,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition self-start md:self-auto shadow-sm"
         >
           <Plus className="w-4 h-4 text-emerald-400" />
-          <span>Cadastrar Outro Ativo</span>
+          <span>Cadastrar outro ativo</span>
         </button>
       </div>
 
@@ -106,7 +106,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
         <div className="flex items-center gap-2">
           <LineChart className="w-4 h-4 flex-shrink-0 text-emerald-400" />
           <span>
-            <strong>Dica Interativa:</strong> Clique em qualquer card de ativo abaixo para consultar o histórico de até 5 anos com gráfico, indicando claramente o quanto subiu ou caiu.
+            <strong>Dica:</strong> escolha um ativo abaixo para ver quanto o preço subiu ou caiu nos últimos anos.
           </span>
         </div>
         <span className="text-[11px] text-emerald-400/80 font-mono hidden md:inline">
@@ -120,7 +120,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
-            placeholder="Buscar ticker, empresa ou setor..."
+            placeholder="Buscar código, empresa ou setor..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-900 border border-slate-800 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
@@ -150,7 +150,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
               filtroTipo === 'FII' ? 'bg-cyan-500/20 text-cyan-400 font-extrabold' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            FIIs ({fiisCount})
+            Fundos imobiliários ({fiisCount})
           </button>
           <button
             onClick={() => setFiltroTipo('FAVORITOS')}
@@ -202,7 +202,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
                           : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                       }`}
                     >
-                      {ativo.tipo}
+                      {isFII ? 'Fundo imobiliário' : 'Ação'}
                     </span>
                   </div>
 
@@ -245,17 +245,17 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
               <div className="my-2.5 py-1 px-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 group-hover:text-emerald-400 group-hover:border-emerald-500/30 transition">
                 <span className="flex items-center gap-1.5">
                   <LineChart className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Consultar até 5 anos com gráfico</span>
+                  <span>Ver até 5 anos de histórico</span>
                 </span>
                 <span className="text-[10px] font-semibold text-slate-500 group-hover:text-slate-300">
-                  Ver modal →
+                  Abrir →
                 </span>
               </div>
 
               <div className="pt-2 border-t border-slate-800/80">
                 <div className="flex items-end justify-between">
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Cotação Atual</span>
+                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Preço atual</span>
                     {isEditando ? (
                       <div className="flex items-center gap-1 mt-1" onClick={(e) => e.stopPropagation()}>
                         <span className="text-xs text-slate-400">R$</span>
@@ -280,7 +280,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
                           {ativo.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                         </span>
                         <button
-                          title="Simular/Editar cotação"
+                          title="Simular ou editar o preço"
                           onClick={(e) => iniciarEdicao(ativo, e)}
                           className="text-slate-500 hover:text-slate-300 p-1 rounded hover:bg-slate-800 transition"
                         >
@@ -291,7 +291,7 @@ export const MercadoTab: React.FC<MercadoTabProps> = ({
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Dividend Yield</span>
+                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Rendimento com dividendos</span>
                     <span className="text-xs font-bold text-amber-400 font-mono">
                       {ativo.dividendYield > 0 ? `${ativo.dividendYield.toFixed(2)}% a.a.` : '-'}
                     </span>

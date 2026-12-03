@@ -5,6 +5,8 @@ import { AuthProvider } from './context/AuthContext';
 import { PrivacyProvider } from './context/PrivacyContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeProvider } from './context/ThemeContext';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/jetbrains-mono';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

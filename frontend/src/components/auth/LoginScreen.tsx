@@ -48,7 +48,7 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#05070d] text-slate-100 flex flex-col justify-between relative overflow-hidden font-sans selection:bg-emerald-500/20 selection:text-emerald-300">
+    <div className="app-canvas min-h-screen bg-[#05070d] text-slate-100 flex flex-col justify-between relative overflow-hidden font-sans">
       {/* Ambient background glows */}
       <div className="absolute top-0 left-1/4 w-[600px] h-[400px] bg-emerald-500/[0.05] rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-[500px] h-[400px] bg-teal-500/[0.04] rounded-full blur-[140px] pointer-events-none" />
@@ -67,7 +67,7 @@ export const LoginScreen: React.FC = () => {
               </span>
               <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                B3 & FIIs
+                Ações e fundos
               </span>
             </div>
           </div>
@@ -83,16 +83,16 @@ export const LoginScreen: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-medium text-emerald-400">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Gestão Institucional de Portfólio</span>
+                <span>Controle simples da sua carteira</span>
               </div>
 
               <div className="mt-7 space-y-5">
                 <h1 className="max-w-3xl text-4xl font-black leading-[1.08] tracking-[-0.035em] text-white xl:text-5xl">
-                  Acompanhe seu patrimônio na B3 com precisão de <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">alta performance</span>.
+                  Acompanhe seus investimentos com <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">clareza e segurança</span>.
                 </h1>
 
                 <p className="max-w-2xl text-sm leading-7 text-slate-400 xl:text-base">
-                  Cálculo de Preço Médio ponderado, acompanhamento de proventos e dividendos, cotações em tempo real e visualização consolidada de Ações e FIIs.
+                  Veja seu preço médio, os dividendos recebidos, os preços atuais e o valor total investido em ações e fundos imobiliários.
                 </p>
               </div>
             </div>
@@ -102,13 +102,13 @@ export const LoginScreen: React.FC = () => {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
                   <ShieldCheck className="h-3.5 w-3.5" />
                 </span>
-                Segurança HttpOnly & 2FA TOTP
+                Acesso protegido em duas etapas
               </span>
               <span className="flex items-center gap-2 font-medium">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-500/10 text-teal-400">
                   <Layers className="h-3.5 w-3.5" />
                 </span>
-                Isolamento Total por Usuário
+                Dados separados para cada usuário
               </span>
             </div>
           </div>
@@ -133,7 +133,7 @@ export const LoginScreen: React.FC = () => {
                   </div>
                 </div>
                 <p className="hidden max-w-sm text-xs leading-5 text-slate-400 sm:block">
-                  Informe suas credenciais para acessar seus investimentos com segurança.
+                  Informe seu e-mail e sua senha para acessar seus investimentos.
                 </p>
               </div>
 
@@ -149,7 +149,7 @@ export const LoginScreen: React.FC = () => {
               <form onSubmit={handleLoginSubmit} className="space-y-5" aria-labelledby="login-title">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5" htmlFor="screen-email">
-                    E-mail de Acesso
+                    E-mail
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -224,7 +224,7 @@ export const LoginScreen: React.FC = () => {
                   {loading ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Autenticando...</span>
+                      <span>Entrando...</span>
                     </>
                   ) : (
                     <>
@@ -252,7 +252,7 @@ export const LoginScreen: React.FC = () => {
 
       {/* Footer */}
       <footer className="hidden border-t border-white/[0.04] bg-[#05070d]/90 py-5 text-center font-mono text-xs text-slate-500 sm:block">
-        <p>InvestirGo • Plataforma de Gestão de Investimentos, Preço Médio e Proventos (B3 & FIIs)</p>
+        <p>InvestirGo • Carteira, preço médio, dividendos e impostos em um só lugar</p>
       </footer>
     </div>
   );

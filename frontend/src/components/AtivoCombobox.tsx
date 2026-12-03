@@ -152,7 +152,7 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
     <div className="space-y-2 relative" ref={containerRef}>
       <div className="flex items-center justify-between">
         <label className="block text-xs font-medium text-slate-300">
-          Ativo / Ticker
+          Código ou nome do ativo
         </label>
         <span className="text-[11px] text-slate-500">
           Pesquise por código ou nome (após 2 letras)
@@ -209,14 +209,14 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
             <div className="p-4 text-xs text-slate-400 text-center space-y-1">
               <p className="font-semibold text-slate-300">Nenhum ativo encontrado para "{query}"</p>
               <p className="text-[11px] text-slate-500">
-                Cadastre o ativo e escolha sua classe fiscal antes de lançar uma operação.
+                Cadastre o ativo e informe como ele deve ser tratado no cálculo de impostos antes de registrar uma operação.
               </p>
             </div>
           ) : (
             <>
               <div className="px-3 py-1.5 bg-slate-950/80 text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex justify-between">
                 <span>Resultados ({filteredAtivos.length})</span>
-                <span>Cotação Mercado</span>
+                <span>Preço atual</span>
               </div>
               {filteredAtivos.map((ativo, index) => {
                 const tickerStr = (ativo?.ticker || '').toUpperCase();
@@ -249,7 +249,7 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
                             : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                         }`}
                       >
-                        {ativo.tipo || 'Acao'}
+                        {ativo.tipo === 'FII' ? 'Fundo imobiliário' : 'Ação'}
                       </span>
                       <div>
                         <span className="font-medium text-slate-200 block truncate max-w-[160px] sm:max-w-[220px]">

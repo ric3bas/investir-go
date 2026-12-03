@@ -18,6 +18,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
   const { esconderValores, toggleEsconderValores, formatarValor } = usePrivacy();
   const [searchTerm, setSearchTerm] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<string>('TODOS');
+  const nomeTipo = (tipo: string) => tipo === 'JCP' ? 'Juros sobre capital próprio' : tipo;
 
   const filtered = proventos.filter((p) => {
     const matchSearch =
@@ -66,9 +67,9 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
             <Coins className="h-5 w-5 stroke-[1.8]" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-black leading-snug tracking-tight text-slate-100 sm:text-xl">Área de Proventos & Rendimentos</h2>
+            <h2 className="text-lg font-black leading-snug tracking-tight text-slate-100 sm:text-xl">Dividendos e rendimentos</h2>
             <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
-              Acompanhe o fluxo de renda passiva (Dividendos, Juros sobre Capital Próprio e Rendimentos de FIIs).
+              Acompanhe os dividendos, juros sobre capital próprio e rendimentos de fundos imobiliários que você recebeu.
             </p>
           </div>
         </div>
@@ -78,7 +79,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-lg shadow-amber-500/20"
         >
           <Plus className="w-4 h-4 stroke-[3]" />
-          <span>Registrar Provento</span>
+          <span>Registrar recebimento</span>
         </button>
       </div>
 
@@ -86,7 +87,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total de Proventos</span>
+            <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total recebido</span>
             <button
               onClick={toggleEsconderValores}
               className="p-1 rounded text-slate-500 hover:text-slate-200 transition"
@@ -98,7 +99,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
           <h3 className="text-2xl font-bold text-amber-400 mt-2">
             {formatarValor(totalGeral)}
           </h3>
-          <p className="text-[11px] text-slate-500 mt-1">{proventos.length} lançamentos efetuados</p>
+          <p className="text-[11px] text-slate-500 mt-1">{proventos.length} recebimentos registrados</p>
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
@@ -110,7 +111,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
-          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">JCP (Juros s/ Capital)</span>
+          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Juros sobre capital próprio</span>
           <h3 className="text-xl font-bold text-cyan-400 mt-2">
             {formatarValor(totalJcp)}
           </h3>
@@ -118,7 +119,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-3.5">
-          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Rendimentos FIIs</span>
+          <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Rendimentos de fundos imobiliários</span>
           <h3 className="text-xl font-bold text-teal-400 mt-2">
             {formatarValor(totalRendimentos)}
           </h3>
@@ -131,7 +132,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
           <div className="flex items-center gap-2 mb-4">
             <Calendar className="w-5 h-5 text-amber-400" />
-            <h3 className="font-semibold text-slate-100">Distribuição Mensal de Renda Passiva</h3>
+            <h3 className="font-semibold text-slate-100">Recebimentos por mês</h3>
           </div>
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
@@ -163,7 +164,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Buscar por ticker ou ativo..."
+              placeholder="Buscar por código do ativo ou nome..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg bg-slate-900 border border-slate-800 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500"
@@ -181,7 +182,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                {tipo}
+                {tipo === 'TODOS' ? 'Todos' : nomeTipo(tipo)}
               </button>
             ))}
           </div>
@@ -193,11 +194,11 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
               <thead className="bg-slate-950/70 border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold">
                 <tr>
                   <th className="py-3 px-4">Pagamento</th>
-                  <th className="py-3 px-3">Data Com</th>
+                  <th className="py-3 px-3">Data de corte</th>
                   <th className="py-3 px-4">Ativo</th>
                   <th className="py-3 px-3">Tipo</th>
-                  <th className="py-3 px-3 text-right">Valor / Cota</th>
-                  <th className="py-3 px-3 text-right">Qtd Cotas</th>
+                  <th className="py-3 px-3 text-right">Valor por ação ou cota</th>
+                  <th className="py-3 px-3 text-right">Quantidade</th>
                   <th className="py-3 px-4 text-right font-bold text-amber-400">Total Recebido</th>
                   <th className="py-3 px-4">Observações</th>
                   <th className="py-3 px-3 text-center">Ações</th>
@@ -207,7 +208,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="py-8 text-center text-slate-500">
-                      Nenhum provento registrado ainda. Clique em "+ Registrar Provento" para cadastrar.
+                      Nenhum recebimento registrado. Clique em “Registrar recebimento” para adicionar.
                     </td>
                   </tr>
                 ) : (
@@ -231,7 +232,7 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
                             ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
                             : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                         }`}>
-                          {p.tipoProvento}
+                          {nomeTipo(p.tipoProvento)}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-right font-mono text-slate-300">
@@ -250,9 +251,9 @@ export const ProventosTab: React.FC<ProventosTabProps> = ({
                       </td>
                       <td className="py-3 px-3 text-center">
                         <button
-                          title="Excluir provento"
+                          title="Excluir recebimento"
                           onClick={() => {
-                            if (confirm(`Deseja excluir o provento de ${p.ticker}?`)) {
+                            if (confirm(`Deseja excluir o recebimento de ${p.ticker}?`)) {
                               onExcluirProvento(p.id);
                             }
                           }}

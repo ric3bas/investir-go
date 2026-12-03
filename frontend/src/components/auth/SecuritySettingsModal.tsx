@@ -73,7 +73,7 @@ export const SecuritySettingsModal: React.FC = () => {
       const data = await AuthService.setupMfa();
       setMfaSetupData(data);
     } catch (err: any) {
-      setMfaMsg({ type: 'error', text: err.response?.data?.message || 'Falha ao iniciar configuração de MFA.' });
+      setMfaMsg({ type: 'error', text: err.response?.data?.message || 'Não foi possível iniciar a proteção em duas etapas.' });
     } finally {
       setMfaLoading(false);
     }
@@ -91,7 +91,7 @@ export const SecuritySettingsModal: React.FC = () => {
       setConfirmTotpCode('');
       await refreshUser();
     } catch (err: any) {
-      setMfaMsg({ type: 'error', text: err.response?.data?.message || 'Código TOTP incorreto.' });
+      setMfaMsg({ type: 'error', text: err.response?.data?.message || 'O código informado está incorreto.' });
     } finally {
       setMfaLoading(false);
     }
@@ -248,12 +248,12 @@ export const SecuritySettingsModal: React.FC = () => {
             </form>
           </section>
 
-          {/* Seção 2: Autenticação em Duas Etapas (MFA / TOTP) */}
+          {/* Seção 2: proteção em duas etapas */}
           <section className="space-y-4">
             <div className="flex items-center space-x-2 pb-2 border-b border-slate-100 dark:border-slate-800">
               <Smartphone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                Autenticação em Duas Etapas (TOTP RFC 6238)
+                Proteção em duas etapas
               </h3>
             </div>
 
@@ -272,14 +272,14 @@ export const SecuritySettingsModal: React.FC = () => {
 
             {user.role === 'Admin' && (
               <div className="p-3 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-xl text-xs text-purple-700 dark:text-purple-300 leading-relaxed">
-                <strong>Atenção Administrador:</strong> O MFA por TOTP é obrigatório por política estrita de segurança para todos os usuários com perfil de Administrador.
+                <strong>Atenção:</strong> a proteção em duas etapas é obrigatória para contas de administrador.
               </div>
             )}
 
             {!user.totpEnabled && !mfaSetupData && (
               <div className="p-4 bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 rounded-xl flex items-center justify-between">
                 <div>
-                  <h4 className="font-semibold text-xs text-slate-800 dark:text-slate-200">MFA não está configurado</h4>
+                  <h4 className="font-semibold text-xs text-slate-800 dark:text-slate-200">A proteção em duas etapas está desativada</h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Proteja sua conta adicionando uma camada extra de segurança com Google Authenticator ou Authy.
                   </p>
@@ -290,7 +290,7 @@ export const SecuritySettingsModal: React.FC = () => {
                   disabled={mfaLoading}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-xl transition-all shadow-sm"
                 >
-                  {mfaLoading ? 'Iniciando...' : 'Ativar MFA'}
+                  {mfaLoading ? 'Iniciando...' : 'Ativar proteção'}
                 </button>
               </div>
             )}
@@ -305,7 +305,7 @@ export const SecuritySettingsModal: React.FC = () => {
                 <div className="flex flex-col sm:flex-row items-center gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                   <img
                     src={`data:image/png;base64,${mfaSetupData.qrCodeBase64}`}
-                    alt="QR Code TOTP"
+                    alt="Código para configurar a proteção em duas etapas"
                     className="w-36 h-36 rounded-lg border border-slate-100 dark:border-slate-800"
                   />
                   <div className="space-y-2 text-xs">
@@ -364,7 +364,7 @@ export const SecuritySettingsModal: React.FC = () => {
                       disabled={mfaLoading || confirmTotpCode.length !== 6}
                       className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-xl transition-all disabled:opacity-50"
                     >
-                      {mfaLoading ? 'Validando...' : 'Ativar Definitivamente'}
+                      {mfaLoading ? 'Conferindo...' : 'Confirmar ativação'}
                     </button>
                     <button
                       type="button"
@@ -384,7 +384,7 @@ export const SecuritySettingsModal: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2 text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 className="w-5 h-5" />
-                    <span className="font-semibold text-xs">MFA Ativo e Protegendo sua Conta</span>
+                    <span className="font-semibold text-xs">Proteção em duas etapas ativa</span>
                   </div>
                   {user.role !== 'Admin' && (
                     <button
@@ -392,7 +392,7 @@ export const SecuritySettingsModal: React.FC = () => {
                       onClick={() => setShowDisableForm(!showDisableForm)}
                       className="text-xs text-rose-600 hover:underline"
                     >
-                      {showDisableForm ? 'Cancelar' : 'Desativar MFA'}
+                      {showDisableForm ? 'Cancelar' : 'Desativar proteção'}
                     </button>
                   )}
                 </div>

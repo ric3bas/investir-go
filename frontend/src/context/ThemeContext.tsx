@@ -34,7 +34,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    metaTheme?.setAttribute('content', theme === 'dark' ? '#05070d' : '#f3f6f4');
+    metaTheme?.setAttribute('content', theme === 'dark' ? '#070b10' : '#f3f6f5');
   }, [theme]);
 
   const value = useMemo<ThemeContextValue>(() => ({

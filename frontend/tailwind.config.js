@@ -7,6 +7,14 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Manrope Variable', 'Manrope', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono Variable', 'JetBrains Mono', 'ui-monospace', 'monospace'],
+      },
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.25rem' }],
+        sm: ['0.9375rem', { lineHeight: '1.4rem' }],
+      },
       spacing: {
         '4.5': '1.125rem',
       },
@@ -17,10 +25,10 @@ export default {
         },
         brand: {
           50: '#ecfdf5',
-          100: '#d1fae5',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
+          100: '#d9f2e9',
+          500: '#179779',
+          600: '#087e68',
+          700: '#066c5a',
         }
       },
       boxShadow: {

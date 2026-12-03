@@ -85,7 +85,7 @@ const TipoSegmentado: React.FC<{
         onClick={() => onChange(tipo)}
         className={`${compacto ? 'px-2.5' : 'px-3'} ${valor === tipo ? 'is-active' : ''}`}
       >
-        {tipo === 'TODOS' ? 'Todos' : tipo === 'Acao' ? 'Ações' : 'FIIs'}
+        {tipo === 'TODOS' ? 'Todos' : tipo === 'Acao' ? 'Ações' : 'Fundos imobiliários'}
       </button>
     ))}
   </div>
@@ -150,7 +150,7 @@ const RankingColumn: React.FC<{
                 <div className="flex items-center gap-1.5">
                   <strong className={`font-mono text-[13px] font-extrabold tracking-tight text-slate-100 transition ${alta ? 'group-hover:text-emerald-300' : 'group-hover:text-rose-300'}`}>{item.ticker}</strong>
                   <span className={`rounded border px-1 py-px text-[8px] font-bold ${item.tipo === 'FII' ? 'border-cyan-400/20 bg-cyan-400/[0.06] text-cyan-300' : 'border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-300'}`}>
-                    {item.tipo === 'FII' ? 'FII' : 'Ação'}
+                    {item.tipo === 'FII' ? 'Fundo imobiliário' : 'Ação'}
                   </span>
                   <LineChart className={`h-3 w-3 opacity-0 transition group-hover:opacity-100 ${alta ? 'text-emerald-300' : 'text-rose-300'}`} />
                 </div>
@@ -245,7 +245,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           destaqueBaixa: top7Baixas[0] || null,
         });
       })
-      .catch(() => ativoNaTela && setRankingErro('Não foi possível consultar o ranking real agora.'));
+      .catch(() => ativoNaTela && setRankingErro('Não foi possível consultar a lista de altas e baixas agora.'));
     return () => { ativoNaTela = false; };
   }, [periodo, filtroTipo, ativos]);
 
@@ -288,8 +288,8 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
           <span className="ig-icon-tile"><Award className="h-5 w-5" /></span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="truncate text-lg font-black tracking-tight text-slate-100 sm:text-xl">Altas & Baixas</h2>
-              <span className="hidden rounded-md border border-white/[0.07] bg-white/[0.025] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-slate-500 sm:inline">Top 7 B3</span>
+              <h2 className="truncate text-lg font-black tracking-tight text-slate-100 sm:text-xl">Maiores altas e baixas</h2>
+              <span className="hidden rounded-md border border-white/[0.07] bg-white/[0.025] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-500 sm:inline">7 destaques</span>
               {onAtualizarPrecos && (
                 <button
                   type="button"
@@ -302,12 +302,12 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                 </button>
               )}
             </div>
-            <p className="truncate text-[11px] text-slate-500 sm:text-xs">Ranking de valorização dos ativos da B3 com leitura comparativa imediata.</p>
+            <p className="truncate text-[11px] text-slate-500 sm:text-xs">Veja quais ativos mais subiram e mais caíram na bolsa brasileira.</p>
           </div>
         </div>
 
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-          <div className="ig-segment" role="group" aria-label="Período do ranking">
+          <div className="ig-segment" role="group" aria-label="Período da comparação">
             {periodosInfo.map((item) => (
               <button
                 key={item.id}
@@ -333,9 +333,9 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
             type="search"
             value={termoPesquisa}
             onChange={(evento) => setTermoPesquisa(evento.target.value)}
-            placeholder="Buscar ticker ou empresa na B3..."
+            placeholder="Buscar código do ativo ou empresa..."
             className="ig-input h-9 w-full pl-9 pr-9"
-            aria-label="Buscar ticker ou empresa"
+            aria-label="Buscar código do ativo ou empresa"
           />
           {termoPesquisa && (
             <button type="button" onClick={() => setTermoPesquisa('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200" aria-label="Limpar pesquisa">
@@ -367,14 +367,14 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <strong className="font-mono text-xs text-slate-100">{item.ticker}</strong>
-                            <span className={`rounded border px-1 py-px text-[8px] font-bold ${item.tipo === 'FII' ? 'border-cyan-400/20 text-cyan-300' : 'border-emerald-400/20 text-emerald-300'}`}>{item.tipo}</span>
+                            <span className={`rounded border px-1 py-px text-[8px] font-bold ${item.tipo === 'FII' ? 'border-cyan-400/20 text-cyan-300' : 'border-emerald-400/20 text-emerald-300'}`}>{item.tipo === 'FII' ? 'Fundo imobiliário' : 'Ação'}</span>
                             {item.jaCadastrado && <CheckCircle2 className="h-3 w-3 text-emerald-400" />}
                           </div>
                           <p className="truncate text-[9px] text-slate-500">{item.nome}</p>
                         </div>
                         <div className="text-right">
                           <strong className="block font-mono text-[11px] tabular-nums text-slate-200">{moeda(item.precoAtual)}</strong>
-                          <span className="font-mono text-[9px] text-amber-300">DY {item.dividendYield.toFixed(2)}%</span>
+                          <span className="text-[9px] font-semibold text-amber-300">Dividendos {item.dividendYield.toFixed(2)}%</span>
                         </div>
                         {item.jaCadastrado ? (
                           <div className="flex items-center gap-1">
@@ -415,7 +415,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
         <RankingColumn
           titulo="Maiores altas"
-          descricao={`Valorização acumulada · ${periodo}`}
+          descricao={`Quanto subiu no período · ${periodo}`}
           itens={ranking.top7Altas}
           destaque={ranking.destaqueAlta}
           alta
@@ -425,7 +425,7 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
         />
         <RankingColumn
           titulo="Maiores baixas"
-          descricao={`Menor desempenho · ${periodo}`}
+          descricao={`Quanto caiu no período · ${periodo}`}
           itens={ranking.top7Baixas}
           destaque={ranking.destaqueBaixa}
           alta={false}

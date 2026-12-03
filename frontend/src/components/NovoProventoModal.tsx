@@ -94,11 +94,11 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ticker.trim()) {
-      alert('Informe o ticker do ativo.');
+      alert('Informe o código do ativo, por exemplo BBAS3 ou MXRF11.');
       return;
     }
     if (totalCalculado <= 0) {
-      alert('O valor total do provento deve ser maior que zero.');
+      alert('O valor total do recebimento deve ser maior que zero.');
       return;
     }
 
@@ -116,7 +116,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Erro ao registrar provento.');
+      alert(err.response?.data?.message || 'Erro ao registrar o recebimento.');
     } finally {
       setSalvando(false);
     }
@@ -124,8 +124,8 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
 
   const tiposDisponiveis = [
     { id: 'Dividendo', label: 'Dividendo (Ação)' },
-    { id: 'JCP', label: 'JCP (Juros s/ Capital)' },
-    { id: 'Rendimento', label: 'Rendimento (FII)' },
+    { id: 'JCP', label: 'Juros sobre capital próprio' },
+    { id: 'Rendimento', label: 'Rendimento de fundo imobiliário' },
     { id: 'Amortizacao', label: 'Amortização' },
   ];
 
@@ -149,7 +149,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
             <span>Voltar</span>
           </button>
           <span className="text-sm font-bold text-slate-100">
-            Registrar Provento
+            Registrar recebimento
           </span>
           <div className="w-12" />
         </div>
@@ -167,9 +167,9 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
             <Coins className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-slate-100">Registrar Provento</h3>
+            <h3 className="text-lg font-bold text-slate-100">Registrar recebimento</h3>
             <p className="text-xs text-slate-400">
-              Lance dividendos, JCP ou rendimentos de fundos imobiliários recebidos
+              Adicione dividendos, juros sobre capital próprio ou rendimentos de fundos imobiliários
             </p>
           </div>
         </div>
@@ -178,9 +178,9 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
           {/* Seletor de Tipo de Provento em Pílulas */}
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              Tipo de Provento
+              Tipo de recebimento
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800/80">
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800/80">
               {tiposDisponiveis.map((t) => (
                 <button
                   key={t.id}
@@ -192,7 +192,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  {t.id}
+                  {t.label}
                 </button>
               ))}
             </div>
@@ -206,7 +206,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
             accentColor="amber"
           />
 
-          {/* Datas: Pagamento e Data Com */}
+          {/* Datas: pagamento e data de corte */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
@@ -223,7 +223,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
 
             <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Data Com (Base)
+                Data de corte
               </label>
               <input
                 type="date"
@@ -238,7 +238,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Valor por Cota
+                Valor por ação ou cota
               </label>
               <div className="relative flex items-center">
                 <span className="absolute left-3 text-xs text-slate-400 font-mono">R$</span>
@@ -259,7 +259,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
 
             <div className="min-w-0">
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Qtd de Cotas na Data Com
+                Quantidade de ações ou cotas
               </label>
               <input
                 type="number"
@@ -293,9 +293,9 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
           {/* Total Preview */}
           <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-400 block">Total a ser Creditado</span>
+              <span className="text-xs text-slate-400 block">Total recebido</span>
               <span className="text-[11px] text-slate-500 font-mono">
-                {qtdNum} cotas × R$ {cotaNum.toFixed(4)}
+                {qtdNum} unidades × R$ {cotaNum.toFixed(4)}
               </span>
             </div>
             <div className="text-right">
@@ -322,7 +322,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
               disabled={salvando}
               className="px-6 py-2.5 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xl shadow-amber-500/20 transition"
             >
-              {salvando ? 'Salvando...' : 'Salvar Provento'}
+              {salvando ? 'Salvando...' : 'Salvar recebimento'}
             </button>
           </div>
         </form>

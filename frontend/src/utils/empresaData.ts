@@ -59,7 +59,7 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
       'Lifting cost líder da indústria offshore brasileira (< US$ 8 por barril).',
       'Produção superior a 100 mil barris de óleo equivalente por dia (boed).',
       'Operação dos campos de Frade, Tubarão Martelo, Albacora Leste e desenvolvimento de Wahoo.',
-      'Sólida alocação de capital priorizando desalavancagem e recompras de ações.',
+      'Uso cuidadoso do dinheiro, com prioridade para reduzir dívidas e recomprar ações.',
     ],
     indicadores: {
       pl: 6.8,
@@ -131,7 +131,7 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
       'Poços do Pré-Sal com produtividade diária extraordinária e baixo custo de extração.',
       'Geração de caixa livre resiliente mesmo em cenários de oscilação do Brent.',
       'Capacidade de refino cobrindo mais de 80% da demanda de combustíveis no Brasil.',
-      'Histórico de altos proventos (Dividend Yield superior a dois dígitos).',
+      'Histórico de pagamentos elevados aos acionistas, acima de 10% do preço da ação em alguns períodos.',
     ],
     indicadores: {
       pl: 4.2,
@@ -166,8 +166,8 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     destaquesOperacionais: [
       'Liderança incontestável no crédito ao agronegócio com mais de 50% de participação nacional.',
       'Carteira de crédito com garantias sólidas e taxa de inadimplência entre as menores do setor.',
-      'Retorno sobre o patrimônio líquido (ROE) consistente acima de 21%.',
-      'Payout mínimo de 40% a 45% com antecipações bimestrais de JCP e dividendos.',
+      'Lucro equivalente a mais de 21% do dinheiro dos acionistas.',
+      'Distribuição de pelo menos 40% a 45% do lucro, com pagamentos de dividendos e juros sobre capital próprio a cada dois meses.',
     ],
     indicadores: {
       pl: 4.1,
@@ -192,13 +192,13 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     fundacao: '1924 (102 anos)',
     sede: 'São Paulo - SP',
     descricao:
-      'Maior banco privado da América Latina e um dos maiores conglomerados financeiros do mundo, o Itaú Unibanco destaca-se por sua excelência em governança, eficiência operacional digital, crédito corporativo de atacado e gestão de grandes fortunas.',
+      'Maior banco privado da América Latina, o Itaú Unibanco se destaca pela administração, pelos serviços digitais, pelo crédito para grandes empresas e pela gestão de grandes fortunas.',
     modeloNegocio:
       'Intermediação financeira (varejo e atacado), cartões de crédito (Rede), seguros e previdência, banco de investimentos (Itaú BBA) e asset management global.',
     destaquesOperacionais: [
-      'ROE líder entre os grandes bancos privados brasileiros (+21%).',
+      'Lucro superior a 21% do dinheiro dos acionistas, um dos melhores resultados entre os grandes bancos privados.',
       'Plataforma digital integrada com migração em larga escala para a nuvem.',
-      'Índice de Basileia robusto e provisão para créditos de liquidação duvidosa conservadora.',
+      'Boa reserva de segurança financeira e proteção prudente contra possíveis atrasos de clientes.',
     ],
     indicadores: {
       pl: 7.9,
@@ -225,10 +225,10 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     descricao:
       'A Itaúsa é uma das maiores holdings do mercado brasileiro de capitais. É a controladora do Itaú Unibanco e possui participações relevantes em empresas não financeiras de destaque como Alpargatas, Dexco, CCR, Copagaz e NTS.',
     modeloNegocio:
-      'Gestão ativa de portfólio de participações em companhias líderes em seus segmentos, com foco em geração recorrente de dividendos e governança corporativa de alto padrão.',
+      'Administração ativa das participações em empresas líderes, com foco em receber dividendos frequentes e manter boas práticas de gestão.',
     destaquesOperacionais: [
       'Desconto de holding histórico que oferece oportunidade de entrada no Itaú com margem de segurança.',
-      'Recebimento contínuo de proventos do Itaú Unibanco e subsidiárias industriais.',
+      'Recebimento contínuo de dividendos e outros pagamentos do Itaú Unibanco e das empresas industriais investidas.',
       'Estratégia de diversificação setorial em infraestrutura e saneamento.',
     ],
     indicadores: {
@@ -258,9 +258,9 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     modeloNegocio:
       'Recebimento de Receita Anual Permitida (RAP) regulada pela ANEEL em contratos de concessão de 30 anos reajustados pela inflação (IPCA e IGPM), sem risco de volume de consumo de energia.',
     destaquesOperacionais: [
-      'Margem EBITDA superior a 80%, reflexo do modelo de negócios altamente eficiente.',
+      'Mais de 80% da receita permanece na operação antes de juros, impostos e ajustes contábeis.',
       'Contratos de concessão de longuíssimo prazo garantindo previsibilidade de caixa.',
-      'Forte disciplina de payout com distribuição trimestral de proventos aos acionistas.',
+      'Política consistente de distribuir parte do lucro aos acionistas a cada trimestre.',
     ],
     indicadores: {
       pl: 8.2,
@@ -292,8 +292,8 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     modeloNegocio:
       'Desenvolvimento e fabricação integrada de produtos eletroeletrônicos industriais e soluções para a transição energética e indústria 4.0.',
     destaquesOperacionais: [
-      'ROIC extraordinário próximo a 30%, mantido com consistência ao longo de décadas.',
-      'Crescimento com disciplina operacional e reinvestimento em P&D e internacionalização.',
+      'Retorno próximo a 30% sobre todo o dinheiro investido no negócio, mantido por muitos anos.',
+      'Crescimento com controle de custos e investimento em pesquisa, desenvolvimento e expansão internacional.',
       'Balanço patrimonial sólido com caixa líquido e endividamento zero.',
     ],
     indicadores: {
@@ -364,7 +364,7 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     destaquesOperacionais: [
       'Frota superior a 600 mil veículos com grande vantagem competitiva de escala.',
       'Sinergias sólidas consolidadas após a fusão com a Unidas.',
-      'Capacidade de captação de dívida a taxas favoráveis com alta liquidez.',
+      'Facilidade para obter empréstimos com juros favoráveis e negociar as ações no mercado.',
     ],
     indicadores: {
       pl: 14.2,
@@ -396,11 +396,11 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     descricao:
       'O MXRF11 é o fundo imobiliário com maior número de investidores do mercado brasileiro (+1,1 milhão de cotistas). Tem como objetivo obter rendimentos recorrentes investindo prioritariamente em Certificados de Recebíveis Imobiliários (CRIs) de bom perfil de risco e permutas financeiras residenciais.',
     modeloNegocio:
-      'Aquisição de CRIs indexados à inflação (IPCA + spread) e ao CDI, além de cotas de outros FIIs e ativos imobiliários geradores de renda mensal distribuída isenta de IR aos cotistas pessoas físicas.',
+      'Compra de títulos ligados ao mercado imobiliário que acompanham a inflação ou os juros, além de cotas de outros fundos e imóveis que geram pagamentos mensais isentos de Imposto de Renda para pessoa física, conforme as regras aplicáveis.',
     destaquesOperacionais: [
-      'Base de investidores superior a 1 milhão de cotistas com altíssima liquidez diária (+R$ 10 mi/dia).',
+      'Mais de 1 milhão de investidores e mais de R$ 10 milhões negociados em muitos dias, facilitando compras e vendas.',
       'Portfólio de crédito pulverizado com foco em garantias reais sólidas e alienação fiduciária.',
-      'Distribuição regular de proventos sem interrupção de histórico mensal.',
+      'Histórico de pagamentos mensais regulares aos investidores.',
     ],
     indicadores: {
       pvp: 1.01,
@@ -429,7 +429,7 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     fundacao: '2010 (16 anos de histórico)',
     sede: 'São Paulo - SP',
     descricao:
-      'O HGLG11 é um dos fundos logísticos mais tradicionais e respeitados da indústria imobiliária brasileira. Possui portfólio de galpões industriais e centros de distribuição modernos estrategicamente posicionados no raio de até 60 km dos maiores centros de consumo do país.',
+      'O HGLG11 é um dos fundos de galpões mais tradicionais do Brasil. Possui imóveis industriais e centros de distribuição modernos, localizados perto dos maiores centros de consumo do país.',
     modeloNegocio:
       'Construção, aquisição e locação de condomínios logísticos modulares de padrão construtivo elevado para inquilinos multinacionais e de comércio eletrônico, com contratos típicos e atípicos indexados à inflação.',
     destaquesOperacionais: [
@@ -504,8 +504,8 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
       'Locação de condomínios logísticos com contratos de longo prazo, buscando valorização patrimonial e renda mensal estável por meio de gestão ativa e expansão de ABL.',
     destaquesOperacionais: [
       'Mais de 75% da ABL situada no raio de 30 km da capital paulista (ativos last mile premium).',
-      'Inquilinos com rating de crédito excelente (Amazon, Shopee, Natura, BRF).',
-      'Gestão atuante do BTG Pactual com constante reciclagem de portfólio.',
+      'Imóveis alugados para empresas consideradas boas pagadoras, como Amazon, Shopee, Natura e BRF.',
+      'Administração ativa do BTG Pactual, com compra e venda frequente de imóveis para melhorar a carteira.',
     ],
     indicadores: {
       pvp: 0.99,
@@ -540,7 +540,7 @@ export const EMPRESAS_DATABASE: Record<string, Partial<InformacoesEmpresa>> = {
     destaquesOperacionais: [
       'Inadimplência histórica zero com as maiores corporações do setor imobiliário brasileiro como devedoras.',
       'Alta previsibilidade de rendimentos mensais acompanhando a evolução dos juros.',
-      'Mais de R$ 5,8 bilhões de patrimônio líquido com liquidez diária entre as líderes da B3.',
+      'Mais de R$ 5,8 bilhões em bens e recursos, com grande volume diário de compras e vendas na bolsa.',
     ],
     indicadores: {
       pvp: 1.02,
@@ -583,7 +583,7 @@ export function getInformacoesEmpresa(ativo: Ativo): InformacoesEmpresa {
       destaquesOperacionais: cadastrado.destaquesOperacionais || [
         `Presença consolidada no setor de ${ativo.setor || 'atuação'}.`,
         'Governança corporativa auditada conforme normas da B3 e CVM.',
-        `Cotação negociada em tempo real com liquidez na B3.`,
+        `Preço atualizado e facilidade para comprar ou vender na bolsa.`,
       ],
       indicadores: {
         pvp: cadastrado.indicadores?.pvp ?? Number((ativo.precoAtual / (ativo.precoAtual * 0.95)).toFixed(2)),
@@ -610,11 +610,11 @@ export function getInformacoesEmpresa(ativo: Ativo): InformacoesEmpresa {
       fundacao: 'Histórico ativo na B3',
       sede: 'São Paulo - SP',
       descricao: `${ativo.nome} (${tickerUpper}) é um fundo imobiliário listado na bolsa brasileira com foco na geração de renda mensal recorrente e valorização patrimonial no segmento de ${ativo.setor || 'imóveis comerciais e crédito'}.`,
-      modeloNegocio: 'Distribuição mensal de pelo menos 95% do resultado financeiro apurado conforme a legislação tributária brasileira, proporcionando rendimentos isentos de IRPF aos cotistas.',
+      modeloNegocio: 'Pagamento mensal de pelo menos 95% do resultado calculado, conforme a legislação brasileira. Para pessoa física, esses rendimentos podem ser isentos de Imposto de Renda quando as regras forem atendidas.',
       destaquesOperacionais: [
         `Ativo de classe ${ativo.tipo} com negociação diária no book de ofertas da B3.`,
         'Gestão de recursos especializada com auditoria independente periódica.',
-        `Retorno em dividendos (DY) projetado de ${ativo.dividendYield.toFixed(2)}% ao ano.`,
+        `Rendimento estimado com dividendos de ${ativo.dividendYield.toFixed(2)}% ao ano.`,
       ],
       indicadores: {
         pvp: Number((Math.random() * 0.2 + 0.92).toFixed(2)),
@@ -649,7 +649,7 @@ export function getInformacoesEmpresa(ativo: Ativo): InformacoesEmpresa {
     destaquesOperacionais: [
       `Negociada com ticker ${tickerUpper} com transparência corporativa.`,
       `Dividend Yield corrente de ${ativo.dividendYield.toFixed(2)}% a.a.`,
-      'Cumprimento rigoroso de regras de governança e prestação de contas trimestrais na CVM.',
+      'Cumprimento das regras de administração e divulgação de contas ao órgão que fiscaliza o mercado.',
     ],
     indicadores: {
       pl: Number((Math.random() * 8 + 5).toFixed(1)),

@@ -91,13 +91,13 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black leading-snug tracking-tight text-white sm:text-xl">Custódia & Preço Médio</h2>
+                <h2 className="text-lg font-black leading-snug tracking-tight text-white sm:text-xl">Minha carteira e preço médio</h2>
                 <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   {filtered.length} ativos
                 </span>
               </div>
               <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
-                Controle de preço médio fiscal ponderado, cotações a mercado e fluxo de rendimentos.
+                Acompanhe quanto investiu, o preço médio de compra, o valor atual e os rendimentos recebidos.
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
             className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 transition hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:border-amber-400/40 dark:hover:bg-amber-500/15 sm:w-auto"
           >
             <Coins className="w-3.5 h-3.5" />
-            Declarar Provento
+            Registrar dividendo ou rendimento
           </button>
           {onOpenLancamentos && (
             <button
@@ -155,7 +155,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
-              placeholder="Buscar ticker ou empresa..."
+              placeholder="Buscar código do ativo ou empresa..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-500 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-100"
@@ -174,7 +174,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                     : 'border border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
               >
-                {tipo === 'TODOS' ? 'Todos' : tipo === 'Acao' ? 'Ações' : 'FIIs'}
+                {tipo === 'TODOS' ? 'Todos' : tipo === 'Acao' ? 'Ações' : 'Fundos imobiliários'}
               </button>
             ))}
           </div>
@@ -188,7 +188,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
               className="min-h-10 w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs font-semibold text-slate-700 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300"
             >
               <option value="saldo">Maior saldo</option>
-              <option value="rentabilidade">Rentabilidade</option>
+              <option value="rentabilidade">Maior ganho percentual</option>
               <option value="ticker">Ordem alfabética</option>
             </select>
           </label>
@@ -241,7 +241,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
 
         <div className="p-3.5 sm:p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm min-w-0 overflow-hidden">
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold truncate">
-            Saldo Atual a Mercado
+            Valor atual da carteira
           </span>
           <span className="font-bold text-slate-100 text-sm sm:text-base lg:text-lg font-mono tabular-nums mt-1 block break-words">
             {formatarValor(totalSaldoAtual)}
@@ -270,7 +270,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
 
         <div className="p-3.5 sm:p-4 rounded-2xl bg-[#090d18]/90 border border-white/[0.06] shadow-sm min-w-0 overflow-hidden">
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block font-semibold truncate">
-            Proventos Creditados
+            Dividendos e rendimentos recebidos
           </span>
           <span className="font-bold text-amber-400 text-sm sm:text-base lg:text-lg font-mono tabular-nums mt-1 block break-words">
             {formatarValor(totalProventos)}
@@ -289,9 +289,9 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                 <th className="px-3 py-2.5 text-right font-bold text-emerald-400">Preço Médio</th>
                 <th className="px-3 py-2.5 text-right font-bold text-cyan-400">Preço Atual</th>
                 <th className="px-3 py-2.5 text-right">Investido</th>
-                <th className="px-3 py-2.5 text-right font-bold text-slate-100">Saldo Agora</th>
+                <th className="px-3 py-2.5 text-right font-bold text-slate-100">Valor atual</th>
                 <th className="px-3 py-2.5 text-right">Lucro / Prejuízo</th>
-                <th className="px-3 py-2.5 text-right text-amber-400">Proventos</th>
+                <th className="px-3 py-2.5 text-right text-amber-400">Rendimentos</th>
                 <th className="px-3 py-2.5 text-right">Peso</th>
                 <th className="px-4 py-2.5 text-center">Ações</th>
               </tr>
@@ -303,7 +303,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                     <p className="text-sm font-medium">
                       {posicoes.some((p) => p.quantidadeCustodia > 0)
                         ? 'Nenhum ativo encontrado com os filtros atuais.'
-                        : 'Nenhum ativo em custódia na carteira no momento.'}
+                        : 'Nenhum ativo na carteira no momento.'}
                     </p>
                   </td>
                 </tr>
@@ -319,7 +319,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                               ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
                               : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             }`}>
-                            {pos.tipo}
+                            {pos.tipo === 'FII' ? 'Fundo imobiliário' : 'Ação'}
                           </span>
                           <div>
                             {onSelectTicker ? (
@@ -406,7 +406,7 @@ export const CarteiraTab: React.FC<CarteiraTabProps> = ({
                             <Minus className="w-3 h-3 stroke-[2.5]" />
                           </button>
                           <button
-                            title="Registrar Provento"
+                            title="Registrar dividendo ou rendimento"
                             onClick={() => onOpenNovoProvento(pos.ticker)}
                             className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20 transition"
                           >

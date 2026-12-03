@@ -53,9 +53,9 @@ export const AdminPanelTab: React.FC = () => {
     return (
       <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
         <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-        <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">Acesso Restrito</h3>
+        <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">Acesso restrito</h3>
         <p className="text-xs text-slate-500 mt-1">
-          Você não possui privilégios de Administrador para acessar este painel. Toda tentativa não autorizada é registrada nos logs de auditoria.
+          Sua conta não tem permissão de administrador. As tentativas de acesso ficam registradas no histórico de segurança.
         </p>
       </div>
     );
@@ -67,13 +67,13 @@ export const AdminPanelTab: React.FC = () => {
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center space-x-2">
-            <span>Painel de Segurança e Governança</span>
+            <span>Contas e segurança</span>
             <span className="px-2 py-0.5 bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 text-xs rounded-full font-bold">
-              Admin Only
+              Somente administradores
             </span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Gestão de contas, revogação em tempo real e monitoramento de logs de auditoria de segurança.
+            Gerencie contas, encerre acessos e consulte o histórico de segurança.
           </p>
         </div>
 
@@ -99,7 +99,7 @@ export const AdminPanelTab: React.FC = () => {
               }`}
             >
               <History className="w-3.5 h-3.5" />
-              <span>Logs ({logs.length})</span>
+              <span>Histórico ({logs.length})</span>
             </button>
           </div>
 
@@ -130,9 +130,9 @@ export const AdminPanelTab: React.FC = () => {
                 <tr>
                   <th className="px-6 py-3.5">Nome / E-mail</th>
                   <th className="px-6 py-3.5">Perfil</th>
-                  <th className="px-6 py-3.5">MFA TOTP</th>
-                  <th className="px-6 py-3.5">E-mail Validado</th>
-                  <th className="px-6 py-3.5">Data de Criação</th>
+                  <th className="px-6 py-3.5">Proteção em duas etapas</th>
+                  <th className="px-6 py-3.5">E-mail confirmado</th>
+                  <th className="px-6 py-3.5">Conta criada em</th>
                   <th className="px-6 py-3.5 text-right">Ação</th>
                 </tr>
               </thead>
@@ -151,7 +151,7 @@ export const AdminPanelTab: React.FC = () => {
                             : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
                         }`}
                       >
-                        {u.role}
+                        {u.role === 'Admin' ? 'Administrador' : 'Usuário'}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -189,7 +189,7 @@ export const AdminPanelTab: React.FC = () => {
                           className="px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-medium transition-colors inline-flex items-center space-x-1"
                         >
                           <Power className="w-3 h-3" />
-                          <span>Alternar Status</span>
+                          <span>{(u as any).isActive ? 'Desativar conta' : 'Ativar conta'}</span>
                         </button>
                       )}
                     </td>
@@ -201,7 +201,7 @@ export const AdminPanelTab: React.FC = () => {
         </div>
       )}
 
-      {/* Conteúdo: Logs de Auditoria */}
+      {/* Conteúdo: histórico de segurança */}
       {activeSubTab === 'logs' && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
@@ -210,9 +210,9 @@ export const AdminPanelTab: React.FC = () => {
                 <tr>
                   <th className="px-6 py-3.5">Data / Hora</th>
                   <th className="px-6 py-3.5">Ação</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5">IP de Origem</th>
-                  <th className="px-6 py-3.5">Detalhes Sanitizados</th>
+                  <th className="px-6 py-3.5">Resultado</th>
+                  <th className="px-6 py-3.5">Endereço de origem</th>
+                  <th className="px-6 py-3.5">Detalhes</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -234,7 +234,7 @@ export const AdminPanelTab: React.FC = () => {
                             : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
                         }`}
                       >
-                        {log.status}
+                        {log.status === 'SUCCESS' ? 'Concluído' : log.status === 'SUSPICIOUS' ? 'Suspeito' : 'Atenção'}
                       </span>
                     </td>
                     <td className="px-6 py-3.5 font-mono text-slate-500 text-[11px]">

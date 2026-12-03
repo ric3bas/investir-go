@@ -69,7 +69,7 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
     e.preventDefault();
     const preco = parseFloat(precoAtual.replace(',', '.'));
     if (!ticker.trim() || isNaN(preco) || preco <= 0) {
-      alert('Preencha o ticker e um preço válido.');
+      alert('Preencha o código do ativo e um preço válido.');
       return;
     }
 
@@ -130,13 +130,13 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-100">Cadastrar Novo Ativo</h3>
-            <p className="text-xs text-slate-400">Cadastre o ativo com sua classe fiscal correta</p>
+            <p className="text-xs text-slate-400">Adicione o ativo e escolha como ele deve ser tratado no cálculo de impostos</p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Ticker</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Código do ativo</label>
             <input
               type="text"
               placeholder="Ex: WEGE3, KNRI11"
@@ -168,10 +168,10 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
                 className="w-full min-w-0 px-3 py-2 text-sm rounded-xl bg-slate-950 border border-slate-800 text-slate-100 focus:outline-none focus:border-teal-500"
               >
                 <option value="Acao">Ação</option>
-                <option value="FII">FII</option>
-                <option value="BDR">BDR</option>
-                <option value="ETF">ETF</option>
-                <option value="FIAGRO">Fiagro</option>
+                <option value="FII">Fundo imobiliário</option>
+                <option value="BDR">Ação estrangeira negociada no Brasil</option>
+                <option value="ETF">Fundo que acompanha um índice</option>
+                <option value="FIAGRO">Fundo do agronegócio</option>
                 <option value="OPTION">Opção</option>
                 <option value="FUTURE">Futuro</option>
                 <option value="GOLD">Ouro ativo financeiro</option>
@@ -207,7 +207,7 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
             </div>
 
             <div className="min-w-0">
-              <label className="block text-xs font-medium text-slate-300 mb-1">Dividend Yield (% a.a.)</label>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Rendimento anual com dividendos (%)</label>
               <input
                 type="number"
                 step="0.01"

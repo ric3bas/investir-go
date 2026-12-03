@@ -194,7 +194,7 @@ export const ImportacaoB3Modal: React.FC<ImportacaoB3ModalProps> = ({
               </div>
               <h3 className="text-xl font-black text-white">Carteira atualizada</h3>
               <p className="mt-2 text-sm leading-6 text-slate-400">
-                A substituição foi concluída em uma única transação. Seus proventos foram preservados.
+                A substituição foi concluída. Seus dividendos e rendimentos foram preservados.
               </p>
               <div className="mt-6 grid grid-cols-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025]">
                 <div className="p-4">
@@ -296,7 +296,7 @@ export const ImportacaoB3Modal: React.FC<ImportacaoB3ModalProps> = ({
                   ['Operações', previa.totalOperacoes.toLocaleString('pt-BR'), 'text-white'],
                   ['Compras', previa.totalCompras.toLocaleString('pt-BR'), 'text-emerald-300'],
                   ['Vendas', previa.totalVendas.toLocaleString('pt-BR'), 'text-rose-300'],
-                  ['Volume', formatarDinheiro(previa.valorTotal), 'text-amber-300'],
+                  ['Valor total', formatarDinheiro(previa.valorTotal), 'text-amber-300'],
                   ['Período', `${formatarData(previa.dataInicial)} — ${formatarData(previa.dataFinal)}`, 'text-cyan-300'],
                 ].map(([rotulo, valor, cor]) => (
                   <div key={rotulo} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5">
@@ -311,12 +311,12 @@ export const ImportacaoB3Modal: React.FC<ImportacaoB3ModalProps> = ({
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
                   <div>
                     <p className="text-xs font-bold text-amber-200">
-                      {previa.ativosNovos.length} {previa.ativosNovos.length === 1 ? 'ativo será cadastrado' : 'ativos serão cadastrados'} como “OTHER”
+                      {previa.ativosNovos.length} {previa.ativosNovos.length === 1 ? 'ativo será cadastrado' : 'ativos serão cadastrados'} como “outro tipo”
                     </p>
                     <p className="mt-1 break-words font-mono text-[11px] leading-5 text-amber-200/70">
                       {previa.ativosNovos.join(', ')}
                     </p>
-                    <p className="mt-1 text-[11px] text-slate-500">Depois, revise a classe fiscal desses ativos no cadastro.</p>
+                    <p className="mt-1 text-[11px] text-slate-500">Depois, informe no cadastro como esses ativos devem ser tratados no cálculo de impostos.</p>
                   </div>
                 </div>
               )}
@@ -371,7 +371,7 @@ export const ImportacaoB3Modal: React.FC<ImportacaoB3ModalProps> = ({
                   <div>
                     <p className="text-xs font-bold text-rose-100">Esta ação substituirá {previa.operacoesExistentes.toLocaleString('pt-BR')} operações existentes.</p>
                     <p className="mt-1 text-[11px] leading-5 text-slate-400">
-                      Compras e vendas atuais serão apagadas e trocadas pelas {previa.totalOperacoes.toLocaleString('pt-BR')} linhas validadas acima. Proventos e dados de outras contas não serão alterados.
+                      As compras e vendas atuais serão apagadas e trocadas pelos {previa.totalOperacoes.toLocaleString('pt-BR')} registros conferidos acima. Dividendos, rendimentos e dados de outras contas não serão alterados.
                     </p>
                   </div>
                 </div>

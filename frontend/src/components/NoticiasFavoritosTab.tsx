@@ -130,6 +130,12 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
   }, [tickerFiltro, categoriaFiltro, termoBusca, favoritos]);
 
   const categoriasDisponiveis = ['TODAS', 'Proventos', 'Fato Relevante', 'Resultado', 'Analise'];
+  const nomeCategoria = (categoria: string) => ({
+    Proventos: 'Dividendos e rendimentos',
+    'Fato Relevante': 'Comunicado importante',
+    Resultado: 'Resultados da empresa',
+    Analise: 'Análise',
+  } as Record<string, string>)[categoria] ?? categoria;
 
   return (
     <div className="space-y-4">
@@ -141,10 +147,10 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="text-lg font-black leading-snug tracking-tight text-slate-100 sm:text-xl">
-              Acompanhamento Diário & Notícias dos Favoritos
+              Notícias dos seus ativos favoritos
             </h2>
             <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
-              Mantenha-se informado sobre dividendos, fatos relevantes e oscilações dos seus ativos preferidos da B3.
+              Acompanhe dividendos, comunicados importantes e mudanças de preço dos seus ativos preferidos.
             </p>
           </div>
         </div>
@@ -155,7 +161,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
           className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-slate-600 transition shadow-sm w-full md:w-auto shrink-0 self-start md:self-center"
         >
           <Plus className="w-4 h-4 text-emerald-400" />
-          <span>{seletorAberto ? 'Fechar Catálogo' : 'Gerenciar Favoritos'}</span>
+          <span>{seletorAberto ? 'Fechar lista' : 'Escolher favoritos'}</span>
           <span className="ml-1 px-2 py-0.5 rounded-full bg-slate-950 text-amber-400 font-mono text-[10px] font-bold border border-amber-500/20">
             {favoritos.length}
           </span>
@@ -205,7 +211,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
           <div className="flex items-center gap-2">
             <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
             <h3 className="text-sm font-extrabold text-slate-200 uppercase tracking-wider">
-              Meus Ativos Favoritos ({ativosFavoritados.length})
+              Meus ativos favoritos ({ativosFavoritados.length})
             </h3>
           </div>
 
@@ -281,7 +287,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                             : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             }`}
                         >
-                          {ativo.tipo}
+                          {ativo.tipo === 'FII' ? 'Fundo imobiliário' : 'Ação'}
                         </span>
                       </div>
 
@@ -299,7 +305,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
 
                   <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-end justify-between">
                     <div>
-                      <span className="text-[10px] uppercase text-slate-500 font-semibold block">Cotação</span>
+                      <span className="text-[10px] uppercase text-slate-500 font-semibold block">Preço atual</span>
                       <span className="text-sm font-bold text-slate-100 font-mono">
                         {ativo.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                       </span>
@@ -322,7 +328,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                     className="w-full mt-2.5 py-1 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-[11px] font-semibold text-slate-300 hover:text-emerald-400 border border-slate-800 hover:border-slate-700 transition flex items-center justify-center gap-1"
                   >
                     <LineChart className="w-3.5 h-3.5" />
-                    <span>Ver Gráfico</span>
+                    <span>Ver histórico de preço</span>
                   </button>
                 </div>
               );
@@ -337,14 +343,14 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
           <div>
             <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
               <Newspaper className="w-5 h-5 text-emerald-400" />
-              <span>Notícias & Fatos Relevantes Recentes</span>
+              <span>Notícias e comunicados recentes</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               {tickerFiltro === 'FAVORITOS'
-                ? 'Filtradas para o acompanhamento diário dos seus ativos favoritos.'
+                ? 'Notícias dos seus ativos favoritos.'
                 : tickerFiltro === 'TODOS'
-                  ? 'Todas as notícias recentes e fatos relevantes do mercado financeiro.'
-                  : `Exibindo apenas notícias e fatos relevantes de ${tickerFiltro}.`}
+                  ? 'Todas as notícias e os comunicados recentes do mercado.'
+                  : `Exibindo apenas notícias e comunicados de ${tickerFiltro}.`}
             </p>
           </div>
 
@@ -385,7 +391,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                 : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
                 }`}
             >
-              Todas as Notícias (Bolsa Geral)
+              Todas as notícias
             </button>
 
             {/* Chips individuais para cada favorito */}
@@ -435,7 +441,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                     }`}
                 >
-                  {cat === 'TODAS' ? 'Todas' : cat}
+                  {cat === 'TODAS' ? 'Todas' : nomeCategoria(cat)}
                 </button>
               ))}
             </div>
@@ -564,7 +570,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
 
                       {/* Categoria */}
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-cyan-400 border border-slate-700 shrink-0">
-                        {noticia.categoria}
+                        {nomeCategoria(noticia.categoria)}
                       </span>
 
                       {/* Sentimento */}
@@ -603,7 +609,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                       onClick={() => setModalNoticiaAberta(noticia)}
                       className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1 transition whitespace-nowrap shrink-0"
                     >
-                      <span>Ler análise completa</span>
+                      <span>Ler notícia completa</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
 
@@ -612,7 +618,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                         onClick={() => onSelectAtivo(ativoVinculado)}
                         className="text-slate-400 hover:text-slate-200 flex items-center gap-1 font-mono text-[11px] transition whitespace-nowrap shrink-0"
                       >
-                        <span>Cotação atual: {ativoVinculado.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                        <span>Preço atual: {ativoVinculado.precoAtual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
                       </button>
                     )}
                   </div>
@@ -656,7 +662,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                   <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                     {modalNoticiaAberta.ticker}
                   </span>
-                  <span className="text-xs text-slate-400">• {modalNoticiaAberta.categoria}</span>
+                  <span className="text-xs text-slate-400">• {nomeCategoria(modalNoticiaAberta.categoria)}</span>
                   <span className="text-xs text-slate-300 font-mono flex items-center gap-1">
                     <Calendar className="w-3 h-3 text-emerald-400" />
                     {modalNoticiaAberta.dataPublicacao}
@@ -671,7 +677,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
               </div>
 
               <div className="flex sm:hidden items-center gap-2 text-xs text-slate-400 mb-2">
-                <span className="text-slate-400">{modalNoticiaAberta.categoria}</span>
+                <span className="text-slate-400">{nomeCategoria(modalNoticiaAberta.categoria)}</span>
                 <span>•</span>
                 <span className="text-slate-300 font-mono flex items-center gap-1">
                   <Calendar className="w-3 h-3 text-emerald-400" />
@@ -684,7 +690,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
               <div className="mt-4 p-4 rounded-xl bg-slate-950 border border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed space-y-3">
                 <p>{modalNoticiaAberta.resumo}</p>
                 <p className="text-slate-400">
-                  Os dados financeiros e comunicados ao mercado são monitorados em conformidade com as diretrizes da B3 e da Comissão de Valores Mobiliários (CVM).
+                  As informações financeiras e os comunicados seguem as fontes da bolsa brasileira e do órgão que fiscaliza o mercado de valores mobiliários.
                 </p>
               </div>
             </div>
@@ -701,7 +707,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
                     }}
                     className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition text-center"
                   >
-                    Ver Gráfico de {modalNoticiaAberta.ticker}
+                    Ver histórico de {modalNoticiaAberta.ticker}
                   </button>
                 )}
                 <button

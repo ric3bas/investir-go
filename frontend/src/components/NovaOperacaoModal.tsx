@@ -115,23 +115,23 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ticker.trim()) {
-      alert('Informe o Ticker do ativo (ex: BBAS3, MXRF11).');
+      alert('Informe o código do ativo, por exemplo BBAS3 ou MXRF11.');
       return;
     }
     if (!ativoSelecionado) {
-      alert(`Cadastre ${tickerNormalizado} e informe sua classe fiscal antes de registrar a operação.`);
+      alert(`Cadastre ${tickerNormalizado} e informe como esse ativo deve ser tratado no cálculo de impostos.`);
       return;
     }
     if (qtdNum <= 0 || precoNum <= 0) {
-      alert('Quantidade e Preço devem ser maiores que zero.');
+      alert('A quantidade e o preço devem ser maiores que zero.');
       return;
     }
     if (vendaSemSaldo) {
-      alert(`Você não possui ${tickerNormalizado} em custódia para realizar esta venda.`);
+      alert(`Você não possui ${tickerNormalizado} na carteira para realizar esta venda.`);
       return;
     }
     if (vendaAcimaDaCustodia) {
-      alert(`A venda excede sua custódia atual de ${quantidadeAtual.toLocaleString('pt-BR')} cotas.`);
+      alert(`A venda excede a quantidade disponível na carteira: ${quantidadeAtual.toLocaleString('pt-BR')} unidades.`);
       return;
     }
 
@@ -215,8 +215,8 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
             <h3 className="text-lg font-bold text-slate-100">Registrar Operação</h3>
             <p className="text-xs text-slate-400">
               {tipoOperacao === 'COMPRA'
-                ? 'Atualiza o Preço Médio ponderado e adiciona à custódia'
-                : 'Calcula o lucro/prejuízo realizado e abate da custódia'}
+                ? 'Atualiza o preço médio e adiciona as unidades à carteira'
+                : 'Calcula o ganho ou a perda e retira as unidades da carteira'}
             </p>
           </div>
         </div>
@@ -378,10 +378,10 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                   <div>
                     <p className="text-xs font-semibold">
-                      {vendaSemSaldo ? 'Ativo sem saldo em custódia' : 'Quantidade acima da custódia disponível'}
+                      {vendaSemSaldo ? 'Ativo sem unidades na carteira' : 'Quantidade acima do disponível na carteira'}
                     </p>
                     <p className="text-[10px] text-amber-200/65 mt-0.5">
-                      Você possui {quantidadeAtual.toLocaleString('pt-BR')} cotas de {tickerNormalizado || 'este ativo'}.
+                      Você possui {quantidadeAtual.toLocaleString('pt-BR')} unidades de {tickerNormalizado || 'este ativo'}.
                     </p>
                   </div>
                 </div>
@@ -417,8 +417,8 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
                     <div className="mt-3 pt-2.5 border-t border-white/[0.05] flex items-center justify-between gap-3 text-[10px]">
                       <span className="text-slate-500">
                         {tipoOperacao === 'COMPRA'
-                          ? (quantidadeAtual > 0 ? 'Impacto no preço médio' : 'Abertura de nova posição')
-                          : (quantidadeProjetada > 0 ? 'Venda não altera o preço médio contábil' : 'A posição será encerrada')}
+                          ? (quantidadeAtual > 0 ? 'Como a compra altera o preço médio' : 'Primeira compra deste ativo')
+                          : (quantidadeProjetada > 0 ? 'A venda não altera o preço médio das unidades restantes' : 'O ativo sairá da carteira')}
                       </span>
                       <span className={`font-mono font-semibold tabular-nums ${tipoOperacao === 'COMPRA'
                         ? variacaoPrecoMedio >= 0 ? 'text-amber-300' : 'text-emerald-300'

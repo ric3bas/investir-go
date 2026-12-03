@@ -25,7 +25,7 @@ export const UserProfileModal: React.FC = () => {
       const data = await AuthService.getSessions();
       setSessions(data);
     } catch {
-      setError('Falha ao carregar sessões ativas.');
+      setError('Não foi possível carregar os dispositivos conectados.');
     } finally {
       setLoadingSessions(false);
     }
@@ -37,7 +37,7 @@ export const UserProfileModal: React.FC = () => {
       await AuthService.revokeSession(sessionId);
       setSessions((prev) => prev.filter((s) => s.id !== sessionId));
     } catch {
-      setError('Não foi possível revogar a sessão.');
+      setError('Não foi possível desconectar este dispositivo.');
     } finally {
       setRevokingId(null);
     }
@@ -64,7 +64,7 @@ export const UserProfileModal: React.FC = () => {
             <span>Voltar</span>
           </button>
           <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-            Perfil e Sessões
+            Perfil e dispositivos
           </span>
           <div className="w-12" />
         </div>
@@ -111,7 +111,7 @@ export const UserProfileModal: React.FC = () => {
                       : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
                   }`}
                 >
-                  {user.role}
+                  {user.role === 'Admin' ? 'Administrador' : 'Usuário'}
                 </span>
                 <span
                   className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
@@ -120,7 +120,7 @@ export const UserProfileModal: React.FC = () => {
                       : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
                   }`}
                 >
-                  {user.totpEnabled ? 'MFA Ativo' : 'MFA Inativo'}
+                  {user.totpEnabled ? 'Proteção em duas etapas ativa' : 'Proteção em duas etapas inativa'}
                 </span>
               </div>
             </div>
@@ -135,7 +135,7 @@ export const UserProfileModal: React.FC = () => {
                 }}
                 className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
               >
-                Gerenciar Segurança e MFA &rarr;
+                Gerenciar segurança &rarr;
               </button>
             </div>
           </div>
@@ -144,9 +144,9 @@ export const UserProfileModal: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100">Dispositivos e Sessões Ativas</h4>
+                <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100">Dispositivos conectados</h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Sessões autenticadas via refresh token criptograficamente seguro com rotação atômica.
+                  Veja onde sua conta está conectada e encerre acessos que você não reconhece.
                 </p>
               </div>
               <button
@@ -160,10 +160,10 @@ export const UserProfileModal: React.FC = () => {
             </div>
 
             {loadingSessions ? (
-              <div className="p-8 text-center text-slate-400 text-sm">Carregando sessões ativas...</div>
+              <div className="p-8 text-center text-slate-400 text-sm">Carregando dispositivos conectados...</div>
             ) : sessions.length === 0 ? (
               <div className="p-6 bg-slate-50 dark:bg-slate-800/30 rounded-xl text-center text-xs text-slate-500">
-                Nenhuma sessão ativa encontrada.
+                Nenhum dispositivo conectado foi encontrado.
               </div>
             ) : (
               <div className="space-y-2">
@@ -183,7 +183,7 @@ export const UserProfileModal: React.FC = () => {
                           </span>
                           {session.isCurrent && (
                             <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] rounded-full">
-                              Esta sessão
+                              Este dispositivo
                             </span>
                           )}
                         </div>
@@ -205,7 +205,7 @@ export const UserProfileModal: React.FC = () => {
                         onClick={() => handleRevokeSession(session.id)}
                         disabled={revokingId === session.id}
                         className="p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors ml-2 shrink-0"
-                        title="Encerrar esta sessão"
+                        title="Desconectar este dispositivo"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -223,7 +223,7 @@ export const UserProfileModal: React.FC = () => {
             onClick={logoutAll}
             className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline"
           >
-            Encerrar Todas as Sessões
+            Desconectar todos os dispositivos
           </button>
           <button
             onClick={logout}

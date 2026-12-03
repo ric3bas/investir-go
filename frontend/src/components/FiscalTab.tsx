@@ -114,7 +114,7 @@ export const FiscalTab: React.FC = () => {
       await InvestirApi.atualizarClasseFiscal(ativoId, classeFiscal);
       setVersao((valor) => valor + 1);
     } catch {
-      setErro('Não foi possível atualizar a classe fiscal do ativo.');
+      setErro('Não foi possível atualizar a regra de imposto deste ativo.');
     } finally {
       setAtivoAtualizando(null);
     }
@@ -188,11 +188,11 @@ export const FiscalTab: React.FC = () => {
           </div>
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
-              Central fiscal do investidor
+              Impostos sobre investimentos
             </div>
-            <h2 className="text-lg font-black leading-snug tracking-tight text-white sm:text-xl">Apuração mensal & DARF</h2>
+            <h2 className="text-lg font-black leading-snug tracking-tight text-white sm:text-xl">Apuração e DARF</h2>
             <p className="mt-0.5 max-w-3xl text-[11px] text-slate-500 sm:text-xs">
-              Memória de cálculo construída com as compras e vendas da sua conta, separando operações comuns, day trade e FIIs.
+              Veja como o imposto foi calculado a partir das suas compras e vendas. As operações são separadas por tipo para aplicar as regras corretas.
             </p>
           </div>
         </div>
@@ -209,7 +209,7 @@ export const FiscalTab: React.FC = () => {
             <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-emerald-500/[0.08] blur-3xl" />
             <div className="relative grid items-start gap-4 min-[480px]:grid-cols-[minmax(0,1fr)_auto]">
               <div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-400"><ReceiptText className="h-4 w-4 text-emerald-300" /> {mes.pago ? 'DARF pago' : 'DARF estimado'} · {mes.competencia}</div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-400"><ReceiptText className="h-4 w-4 text-emerald-300" /> {mes.pago ? 'Guia de imposto paga' : 'Guia de imposto estimada'} · {mes.competencia}</div>
                 <p className={`mt-3 font-mono text-3xl font-black tabular-nums sm:text-5xl ${mes.darfDevido && !mes.pago ? 'text-amber-200' : 'text-emerald-300'}`}>{moeda(mes.darfEstimado)}</p>
                 <div className="mt-3 flex items-center gap-2 flex-wrap">
                   <StatusBadge mes={mes} />
@@ -278,7 +278,7 @@ export const FiscalTab: React.FC = () => {
               </div>
               <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3.5 sm:p-4">
                 <ShieldCheck className="mb-3 h-4 w-4 text-emerald-300" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">IRRF compensado</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Imposto já retido</span>
                 <strong className="mt-1 block font-mono text-sm tabular-nums text-slate-100">− {moeda(mes.irrfCompensado)}</strong>
               </div>
             </div>
@@ -287,14 +287,14 @@ export const FiscalTab: React.FC = () => {
           <div className="border-t border-white/[0.07] bg-[#0b111e] p-4 sm:p-5 xl:border-l xl:border-t-0">
             <div className="mb-5 flex items-center gap-2"><Calculator className="h-4 w-4 text-emerald-300" /><h3 className="text-sm font-bold text-white">Como chegamos ao valor</h3></div>
             <div className="space-y-3 text-sm">
-              <LinhaCalculo label="Base tributável comum" valor={moeda(mes.baseTributavelComum)} detalhe="15%" />
-              <LinhaCalculo label="Base de FIIs" valor={moeda(mes.baseTributavelFiis)} detalhe="20%" />
-              <LinhaCalculo label="Base day trade" valor={moeda(mes.baseTributavelDayTrade)} detalhe="20%" />
-              <LinhaCalculo label="IRRF estimado utilizado" valor={`− ${moeda(mes.irrfCompensado)}`} tom="emerald" />
-              <LinhaCalculo label="Saldo abaixo de R$ 10 anterior" valor={`+ ${moeda(mes.saldoMesesAnteriores)}`} tom="cyan" />
+              <LinhaCalculo label="Lucro tributável em operações comuns" valor={moeda(mes.baseTributavelComum)} detalhe="15%" />
+              <LinhaCalculo label="Lucro tributável em fundos imobiliários" valor={moeda(mes.baseTributavelFiis)} detalhe="20%" />
+              <LinhaCalculo label="Lucro tributável em operações no mesmo dia" valor={moeda(mes.baseTributavelDayTrade)} detalhe="20%" />
+              <LinhaCalculo label="Imposto já retido e descontado" valor={`− ${moeda(mes.irrfCompensado)}`} tom="emerald" />
+              <LinhaCalculo label="Valor acumulado de meses anteriores" valor={`+ ${moeda(mes.saldoMesesAnteriores)}`} tom="cyan" />
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-5">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total para DARF</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total da guia de imposto (DARF)</span>
               <span className="font-mono text-lg font-black tabular-nums text-white">{moeda(mes.darfEstimado)}</span>
             </div>
           </div>
@@ -341,13 +341,13 @@ export const FiscalTab: React.FC = () => {
       <section className="grid gap-5 xl:grid-cols-[1fr_0.72fr]">
         <div className="rounded-2xl border border-white/[0.07] bg-[#090e18] p-4 sm:p-5">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Memória mensal</span><h3 className="mt-1 text-lg font-black text-white">Resultados por modalidade</h3></div>
+            <div><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Resumo do mês</span><h3 className="mt-1 text-lg font-black text-white">Resultado de cada tipo de operação</h3></div>
             <span className="font-mono text-xs text-slate-500">Vendas comuns: {moeda(totalVendasComuns)}</span>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
-            <ResultadoCard titulo="Grupo geral comum" resultado={mes.resultadoAcoes + mes.resultadoOuro + mes.resultadoOutros} base={mes.baseTributavelComum} aliquota="15%" moeda={moeda} />
-            <ResultadoCard titulo="Day trade" resultado={mes.resultadoDayTrade} base={mes.baseTributavelDayTrade} aliquota="20%" moeda={moeda} />
-            <ResultadoCard titulo="FII / Fiagro" resultado={mes.resultadoFiis} base={mes.baseTributavelFiis} aliquota="20%" moeda={moeda} />
+            <ResultadoCard titulo="Ações e outros ativos" resultado={mes.resultadoAcoes + mes.resultadoOuro + mes.resultadoOutros} base={mes.baseTributavelComum} aliquota="15%" moeda={moeda} />
+            <ResultadoCard titulo="Compras e vendas no mesmo dia" resultado={mes.resultadoDayTrade} base={mes.baseTributavelDayTrade} aliquota="20%" moeda={moeda} />
+            <ResultadoCard titulo="Fundos imobiliários e do agronegócio" resultado={mes.resultadoFiis} base={mes.baseTributavelFiis} aliquota="20%" moeda={moeda} />
           </div>
 
           <div className="mt-5 grid gap-3 md:grid-cols-2">
@@ -359,23 +359,23 @@ export const FiscalTab: React.FC = () => {
         <div className="rounded-2xl border border-white/[0.07] bg-[#090e18] p-4 sm:p-5">
           <div className="mb-5 flex items-center gap-2"><ArrowDownRight className="h-4 w-4 text-rose-300" /><h3 className="text-sm font-bold text-white">Prejuízos a compensar</h3></div>
           <p className="font-mono text-3xl font-black tabular-nums text-slate-100">{moeda(totalPrejuizo)}</p>
-          <p className="mt-2 text-xs leading-5 text-slate-500">Saldo transportado para os meses seguintes, preservando a separação legal entre as modalidades.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Prejuízos guardados para descontar de possíveis lucros nos próximos meses. Cada tipo de operação continua separado.</p>
           <div className="mt-6 space-y-3">
             <SaldoPrejuizo label="Operações comuns" valor={mes.saldoPrejuizoComum} moeda={moeda} />
-            <SaldoPrejuizo label="Day trade" valor={mes.saldoPrejuizoDayTrade} moeda={moeda} />
-            <SaldoPrejuizo label="Grupo FII / Fiagro" valor={mes.saldoPrejuizoFiis} moeda={moeda} />
+            <SaldoPrejuizo label="Operações no mesmo dia" valor={mes.saldoPrejuizoDayTrade} moeda={moeda} />
+            <SaldoPrejuizo label="Fundos imobiliários e do agronegócio" valor={mes.saldoPrejuizoFiis} moeda={moeda} />
           </div>
         </div>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#090e18] sm:rounded-3xl">
         <div className="flex flex-col justify-between gap-3 border-b border-white/[0.06] p-5 sm:flex-row sm:items-end sm:px-6">
-          <div><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Regras utilizadas</span><h3 className="mt-1 text-lg font-black text-white">Matriz fiscal aplicada</h3></div>
-          <p className="max-w-xl text-xs leading-5 text-slate-500">A classificação vem do cadastro do ativo. Classes não reconhecidas ficam em revisão manual e não alteram o DARF.</p>
+          <div><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Regras utilizadas</span><h3 className="mt-1 text-lg font-black text-white">Como cada ativo é tributado</h3></div>
+          <p className="max-w-xl text-xs leading-5 text-slate-500">O tipo informado no cadastro define a regra de imposto. Ativos sem uma regra reconhecida precisam de revisão e não entram no cálculo da guia.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-left text-sm">
-            <thead className="bg-white/[0.02] text-[10px] uppercase tracking-[0.13em] text-slate-500"><tr><th className="px-6 py-3">Classe</th><th className="px-4 py-3">Comum</th><th className="px-4 py-3">Day trade</th><th className="px-4 py-3">Isenção</th><th className="px-4 py-3">Prejuízo</th><th className="px-6 py-3 text-right">Resultado no mês</th></tr></thead>
+            <thead className="bg-white/[0.02] text-[10px] uppercase tracking-[0.13em] text-slate-500"><tr><th className="px-6 py-3">Tipo de ativo</th><th className="px-4 py-3">Venda comum</th><th className="px-4 py-3">Venda no mesmo dia</th><th className="px-4 py-3">Isenção</th><th className="px-4 py-3">Uso do prejuízo</th><th className="px-6 py-3 text-right">Resultado no mês</th></tr></thead>
             <tbody className="divide-y divide-white/[0.05]">
               {apuracao.matrizFiscal.map((regra) => {
                 const classeMes = mes.classes.find((classe) => classe.codigo === regra.codigo);
@@ -389,7 +389,7 @@ export const FiscalTab: React.FC = () => {
 
       <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#090e18] sm:rounded-3xl">
         <div className="flex flex-col justify-between gap-3 border-b border-white/[0.06] p-5 sm:flex-row sm:items-center sm:px-6">
-          <div><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Rastreabilidade</span><h3 className="mt-1 text-lg font-black text-white">Ativos que formaram o mês</h3></div>
+          <div><span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Detalhes do cálculo</span><h3 className="mt-1 text-lg font-black text-white">Ativos incluídos neste mês</h3></div>
           <span className="text-xs text-slate-500">Preço médio inclui taxas informadas nos lançamentos</span>
         </div>
         {mes.ativos.length === 0 ? (
@@ -397,7 +397,7 @@ export const FiscalTab: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="bg-white/[0.02] text-[10px] uppercase tracking-[0.13em] text-slate-500"><tr><th className="px-6 py-3">Ativo</th><th className="px-4 py-3">Classe fiscal</th><th className="px-4 py-3 text-right">Quantidade</th><th className="px-4 py-3 text-right">Vendas</th><th className="px-4 py-3 text-right">Resultado comum</th><th className="px-6 py-3 text-right">Day trade</th></tr></thead>
+              <thead className="bg-white/[0.02] text-[10px] uppercase tracking-[0.13em] text-slate-500"><tr><th className="px-6 py-3">Ativo</th><th className="px-4 py-3">Regra de imposto</th><th className="px-4 py-3 text-right">Quantidade</th><th className="px-4 py-3 text-right">Vendas</th><th className="px-4 py-3 text-right">Venda comum</th><th className="px-6 py-3 text-right">Venda no mesmo dia</th></tr></thead>
               <tbody className="divide-y divide-white/[0.05]">
                 {mes.ativos.map((ativo) => <tr key={`${ativo.ticker}-${ativo.tipoAtivo}`} className={`transition hover:bg-white/[0.02] ${!ativo.calculado ? 'bg-amber-400/[0.025]' : ''}`}><td className="px-6 py-4"><strong className="font-mono text-slate-100">{ativo.ticker}</strong><span className="ml-2 rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold text-slate-500">{ativo.tipoAtivo}</span></td><td className="px-4 py-4"><select value={ativo.classeFiscal} disabled={ativoAtualizando === ativo.ativoId} onChange={(evento) => atualizarClasse(ativo.ativoId, evento.target.value)} aria-label={`Classe fiscal de ${ativo.ticker}`} className={`rounded-lg border px-2 py-1.5 font-mono text-[10px] font-bold outline-none transition focus:ring-2 focus:ring-emerald-400/30 disabled:opacity-50 ${ativo.calculado ? 'border-emerald-400/15 bg-[#0c1718] text-emerald-200' : 'border-amber-400/20 bg-[#19150c] text-amber-200'}`}>{apuracao.matrizFiscal.map((regra) => <option key={regra.codigo} value={regra.codigo}>{regra.codigo}</option>)}</select></td><td className="px-4 py-4 text-right font-mono tabular-nums text-slate-300">{quantidade.format(ativo.quantidadeVendida)}</td><td className="px-4 py-4 text-right font-mono tabular-nums text-slate-300">{moeda(ativo.totalVendas)}</td><td className={`px-4 py-4 text-right font-mono tabular-nums ${resultadoClass(ativo.resultadoComum)}`}>{moeda(ativo.resultadoComum)}</td><td className={`px-6 py-4 text-right font-mono tabular-nums ${resultadoClass(ativo.resultadoDayTrade)}`}>{moeda(ativo.resultadoDayTrade)}</td></tr>)}
               </tbody>
@@ -545,10 +545,10 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
             <div className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-4 text-xs sm:text-sm leading-relaxed space-y-2.5">
               <div className="flex items-center gap-2 text-sm sm:text-base font-black text-amber-300">
                 <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" />
-                <span>Limite de Isenção Ultrapassado (Vendas &gt; R$ 20.000,00)</span>
+                <span>Vendas acima do limite de isenção de R$ 20.000,00</span>
               </div>
               <p className="text-slate-100">
-                Pela regra da Receita Federal (Lei nº 11.033/2004), investidores pessoa física só contam com isenção de IRPF se o total de vendas de ações no mês for de até R$ 20.000,00.
+                Pela regra da Receita Federal (Lei nº 11.033/2004), a pessoa física só tem isenção de Imposto de Renda quando o total de vendas de ações no mês não passa de R$ 20.000,00.
               </p>
               <p className="text-slate-100">
                 Em <strong className="text-amber-300 font-extrabold">{mes.competencia}</strong>, suas vendas de ações somaram <strong className="text-amber-300 font-extrabold">{moeda(mes.vendasAcoes)}</strong>. Como esse valor excedeu o teto de R$ 20.000, a isenção foi cancelada e <strong className="text-amber-200 font-bold bg-amber-500/20 px-1 py-0.5 rounded">todo o lucro líquido realizado ({moeda(mes.baseTributavelComum)}) tornou-se tributável à alíquota de 15%</strong>.
@@ -556,9 +556,9 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
             </div>
           ) : (
             <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/40 p-4 text-xs sm:text-sm leading-relaxed space-y-2">
-              <p className="text-sm sm:text-base font-black text-cyan-300">Ganhos em FIIs ou Day Trade</p>
+              <p className="text-sm sm:text-base font-black text-cyan-300">Ganhos em fundos ou em operações no mesmo dia</p>
               <p className="text-slate-100">
-                Houve ganho de capital em operações de Fundos Imobiliários ou Day Trade. Pela legislação, essas modalidades <strong className="text-cyan-300 font-bold">não possuem faixa de isenção</strong> e sofrem incidência de <strong className="text-white font-extrabold">20%</strong> sobre o lucro líquido apurado.
+                Houve lucro na venda de fundos imobiliários ou em compras e vendas feitas no mesmo dia. Pela legislação, essas operações <strong className="text-cyan-300 font-bold">não têm faixa de isenção</strong> e o imposto é de <strong className="text-white font-extrabold">20%</strong> sobre o lucro líquido calculado.
               </p>
             </div>
           )
@@ -566,7 +566,7 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
           <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-4 text-xs sm:text-sm leading-relaxed space-y-2">
             <div className="flex items-center gap-2 text-sm sm:text-base font-black text-emerald-300">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-              <span>Ganhos 100% Isentos de Imposto de Renda</span>
+              <span>Ganhos isentos de Imposto de Renda</span>
             </div>
             <p className="text-slate-100">
               O total das suas vendas de ações no mês somou <strong className="text-emerald-300 font-extrabold">{moeda(mes.vendasAcoes)}</strong>, ficando rigorosamente abaixo do limite legal de R$ 20.000,00. Portanto, seu ganho líquido de <strong className="text-emerald-300 font-extrabold">{moeda(mes.resultadoIsentoAcoes)}</strong> é isento de qualquer retenção ou DARF.
@@ -579,7 +579,7 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
               <span>Operações com Prejuízo no Mês</span>
             </div>
             <p className="text-slate-100">
-              Suas vendas no período resultaram em saldo negativo. Você <strong className="text-white font-bold">não deve pagar nenhum imposto</strong>, e o prejuízo foi registrado na ficha de compensações para abater lucros tributáveis de meses futuros.
+              Suas vendas no período terminaram com prejuízo. Você <strong className="text-white font-bold">não precisa pagar imposto sobre esse resultado</strong>, e o valor foi guardado para descontar de possíveis lucros tributáveis nos próximos meses.
             </p>
           </div>
         ) : (
@@ -592,7 +592,7 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
       {/* 2. Memória de Cálculo Resumida */}
       <div className="rounded-2xl border border-white/[0.1] bg-white/[0.03] p-4 sm:p-5 space-y-3">
         <h4 className="text-xs font-black uppercase tracking-wider text-slate-100 flex items-center gap-2">
-          <span>2. Memória de cálculo passo a passo</span>
+          <span>2. Cálculo passo a passo</span>
         </h4>
 
         <div className="overflow-x-auto">
@@ -600,59 +600,59 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
             <thead>
               <tr className="border-b border-white/[0.1] text-[11px] font-bold uppercase tracking-wider text-slate-200 bg-white/[0.04]">
                 <th className="py-2.5 px-3">Etapa / Descrição</th>
-                <th className="py-2.5 px-3 text-center">Regra / Alíquota</th>
+                <th className="py-2.5 px-3 text-center">Regra / percentual</th>
                 <th className="py-2.5 px-3 text-right">Valor</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
               <tr>
-                <td className="py-2.5 px-3 text-slate-100 font-medium">Volume Total de Vendas Comuns</td>
-                <td className="py-2.5 px-3 text-center text-slate-300 font-medium">{estourouIsencao ? 'Teto R$ 20k estourado' : 'Dentro do limite'}</td>
+                <td className="py-2.5 px-3 text-slate-100 font-medium">Total de vendas comuns</td>
+                <td className="py-2.5 px-3 text-center text-slate-300 font-medium">{estourouIsencao ? 'Acima de R$ 20 mil' : 'Dentro do limite'}</td>
                 <td className="py-2.5 px-3 text-right font-mono font-bold text-white">{moeda(totalVendasComuns)}</td>
               </tr>
               {mes.baseTributavelComum > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro Tributável Ações (Swing Trade)</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro tributável em ações vendidas em dias diferentes</td>
                   <td className="py-2.5 px-3 text-center text-slate-300 font-medium">15%</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-300">{moeda(mes.baseTributavelComum)}</td>
                 </tr>
               )}
               {mes.baseTributavelFiis > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro Tributável FII / Fiagro</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro tributável em fundos imobiliários e do agronegócio</td>
                   <td className="py-2.5 px-3 text-center text-slate-300 font-medium">20%</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-cyan-300">{moeda(mes.baseTributavelFiis)}</td>
                 </tr>
               )}
               {mes.baseTributavelDayTrade > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro Tributável Day Trade</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Lucro tributável em operações no mesmo dia</td>
                   <td className="py-2.5 px-3 text-center text-slate-300 font-medium">20%</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-purple-300">{moeda(mes.baseTributavelDayTrade)}</td>
                 </tr>
               )}
               <tr>
-                <td className="py-2.5 px-3 text-slate-100 font-semibold">Imposto Bruto Calculado</td>
+                <td className="py-2.5 px-3 text-slate-100 font-semibold">Imposto calculado antes dos descontos</td>
                 <td className="py-2.5 px-3 text-center text-slate-300 font-mono">15% a 20%</td>
                 <td className="py-2.5 px-3 text-right font-mono font-bold text-white">{moeda(mes.impostoBruto)}</td>
               </tr>
               {mes.irrfCompensado > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-100 font-medium">IRRF Retido na Fonte (Dedo-Duro)</td>
-                  <td className="py-2.5 px-3 text-center text-emerald-300 font-medium">Abatimento</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Imposto de Renda já retido na operação</td>
+                  <td className="py-2.5 px-3 text-center text-emerald-300 font-medium">Desconto</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-300">− {moeda(mes.irrfCompensado)}</td>
                 </tr>
               )}
               {mes.saldoMesesAnteriores > 0 && (
                 <tr>
-                  <td className="py-2.5 px-3 text-slate-100 font-medium">Saldo Pendente Acumulado (&lt; R$ 10)</td>
-                  <td className="py-2.5 px-3 text-center text-cyan-300 font-medium">Adição</td>
+                  <td className="py-2.5 px-3 text-slate-100 font-medium">Valor acumulado de meses anteriores (abaixo de R$ 10)</td>
+                  <td className="py-2.5 px-3 text-center text-cyan-300 font-medium">Somado</td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold text-cyan-300">+ {moeda(mes.saldoMesesAnteriores)}</td>
                 </tr>
               )}
               <tr className="bg-white/[0.05] font-bold">
-                <td className="py-3 px-3 text-white text-sm">Total Final para DARF</td>
-                <td className="py-3 px-3 text-center text-slate-200">{mes.pago && mes.dataPagamento ? `Pago em ${dataBrasileira(mes.dataPagamento)}` : mes.darfDevido ? 'Guia Devida' : 'Sem DARF a pagar'}</td>
+                <td className="py-3 px-3 text-white text-sm">Total da guia de imposto (DARF)</td>
+                <td className="py-3 px-3 text-center text-slate-200">{mes.pago && mes.dataPagamento ? `Pago em ${dataBrasileira(mes.dataPagamento)}` : mes.darfDevido ? 'Guia a pagar' : 'Sem imposto a pagar'}</td>
                 <td className={`py-3 px-3 text-right font-mono text-base ${mes.darfDevido ? 'text-amber-300 font-black' : 'text-emerald-400'}`}>
                   {moeda(mes.darfEstimado)}
                 </td>
@@ -667,10 +667,10 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
         <div className="rounded-xl border border-white/[0.1] bg-white/[0.03] p-4 text-xs sm:text-sm text-slate-200 leading-relaxed space-y-1.5">
           <div className="flex items-center gap-2 font-bold text-white">
             <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0" />
-            <span>Por que prejuízo de FII não abate lucro de Ações?</span>
+            <span>Por que o prejuízo em fundos imobiliários não reduz o lucro em ações?</span>
           </div>
           <p className="text-slate-200">
-            Pela Instrução Normativa RFB nº 1.585/2015, perdas com Fundos Imobiliários <strong className="text-white font-bold">não podem</strong> ser misturadas nem deduzidas de ganhos em Ações comuns devido às diferenças de alíquota e natureza fiscal (FII é 20%, ações é 15%). Seu saldo de <strong className="text-emerald-300 font-bold">{moeda(mes.saldoPrejuizoFiis)}</strong> fica preservado exclusivamente para abater futuros rendimentos de FIIs.
+            Pela Instrução Normativa da Receita Federal nº 1.585/2015, perdas com fundos imobiliários <strong className="text-white font-bold">não podem</strong> ser misturadas nem descontadas de ganhos em ações comuns, pois os percentuais e as regras são diferentes (fundos imobiliários: 20%; ações: 15%). O valor de <strong className="text-emerald-300 font-bold">{moeda(mes.saldoPrejuizoFiis)}</strong> fica guardado para reduzir possíveis lucros futuros em fundos imobiliários.
           </p>
         </div>
       )}
@@ -684,23 +684,23 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
             </div>
             <div>
               <h4 className="text-sm sm:text-base font-black text-white">
-                {mes.pago ? 'Dados do DARF pago' : 'Como gerar e pagar esse DARF'}
+                {mes.pago ? 'Dados da guia de imposto paga' : 'Como gerar e pagar a guia de imposto (DARF)'}
               </h4>
               <p className="text-xs text-slate-200 mt-0.5">
                 {mes.pago && mes.dataPagamento
                   ? `Pagamento registrado em ${dataBrasileira(mes.dataPagamento)}. Os dados permanecem disponíveis para conferência.`
-                  : 'Utilize os dados oficiais abaixo para quitar no app do seu banco ou emitir guia com PIX.'}
+                  : 'Use os dados abaixo para pagar no aplicativo do seu banco ou emitir a guia com Pix.'}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Código Receita</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Código da receita</span>
               <span className="font-mono text-base font-black text-white">{codigoDarf}</span>
             </div>
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Período Apuração</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Mês de referência</span>
               <span className="font-mono text-sm font-bold text-white">{periodoApuracao}</span>
             </div>
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
@@ -708,12 +708,12 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
               <span className="font-mono text-sm font-extrabold text-cyan-300">{dataBrasileira(mes.vencimentoEstimado)}</span>
             </div>
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Valor Principal</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Valor do imposto</span>
               <span className="font-mono text-base font-black text-amber-300">{moeda(mes.darfEstimado)}</span>
             </div>
             <div className="rounded-xl border border-white/[0.1] bg-slate-900/90 p-3 col-span-2 sm:col-span-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300 block">Nº Referência</span>
-              <span className="font-mono text-sm font-bold text-slate-200">Em branco</span>
+              <span className="font-mono text-sm font-bold text-slate-200">Deixe em branco</span>
               <span className="text-[10px] text-slate-400 block">ou 0 se obrigatório</span>
             </div>
           </div>
@@ -724,7 +724,7 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
                 <div className="flex items-center gap-2 text-amber-300 font-bold text-xs sm:text-sm">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>
-                    DARF vencido ({encargos ? `${encargos.diasAtraso} dias de atraso` : 'calculando atraso...'}) — Encargos estimados
+                    Guia vencida ({encargos ? `${encargos.diasAtraso} dias de atraso` : 'calculando atraso...'}) — acréscimos estimados
                   </span>
                 </div>
                 <label className="flex items-center gap-2 text-xs text-slate-300">
@@ -761,7 +761,7 @@ const ExplicativoMesCard: React.FC<ExplicativoMesCardProps> = ({
                       <span className="font-mono text-sm font-bold text-rose-300">{moeda(encargos.valorJuros)}</span>
                     </div>
                     <div className="rounded-lg border border-white/[0.08] bg-slate-900/80 p-2.5">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Juros e Encargos</span>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Total de juros e acréscimos</span>
                       <span className="font-mono text-sm font-extrabold text-amber-300">{moeda(encargos.totalEncargos)}</span>
                     </div>
                     <div className="rounded-lg border border-amber-400/30 bg-amber-500/10 p-2.5">

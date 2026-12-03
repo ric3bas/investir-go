@@ -238,7 +238,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                       : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                   }`}
                 >
-                  {ativo.tipo}
+                  {ativo.tipo === 'FII' ? 'Fundo imobiliário' : 'Ação'}
                 </span>
                 <span className="text-xs text-slate-400 hidden sm:inline">•</span>
                 <span className="text-xs text-slate-400 hidden sm:inline">{ativo.setor || 'Diversificado'}</span>
@@ -290,7 +290,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
               {ativo.variacaoDia.toFixed(2)}% no dia
             </span>
             <span className="text-xs text-amber-400 font-mono font-semibold ml-2">
-              DY: {ativo.dividendYield.toFixed(2)}% a.a.
+              Dividendos: {ativo.dividendYield.toFixed(2)}% ao ano
             </span>
           </div>
 
@@ -305,7 +305,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
-              <span>Sobre a Empresa & Fundamentos</span>
+              <span>Sobre a empresa</span>
             </button>
 
             <button
@@ -317,7 +317,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
               }`}
             >
               <BarChart2 className="w-3.5 h-3.5" />
-              <span>Gráficos & Cotação</span>
+              <span>Preço e histórico</span>
             </button>
           </div>
         </div>
@@ -334,7 +334,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                 <div className="flex items-center gap-2 text-emerald-400">
                   <Building2 className="w-5 h-5" />
                   <h4 className="font-extrabold text-base text-slate-100">
-                    {isFII ? 'Tese & Perfil do Fundo Imobiliário' : 'Perfil Institucional & Atuação da Empresa'}
+                    {isFII ? 'Sobre o fundo imobiliário' : 'Sobre a empresa e sua atuação'}
                   </h4>
                 </div>
 
@@ -344,7 +344,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
 
                 <div className="pt-3 border-t border-slate-800/80">
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-                    {isFII ? 'Estratégia de Alocação de Recursos:' : 'Modelo de Negócio e Geração de Receita:'}
+                    {isFII ? 'Como o fundo investe o dinheiro:' : 'Como a empresa ganha dinheiro:'}
                   </span>
                   <p className="text-xs text-slate-400 leading-relaxed">
                     {infoEmpresa.modeloNegocio}
@@ -358,7 +358,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                   <div className="flex items-center gap-2 text-cyan-400">
                     <Sparkles className="w-4 h-4" />
                     <h4 className="font-extrabold text-sm text-slate-100 uppercase tracking-wider">
-                      Destaques Operacionais e Estratégicos
+                      Principais destaques do negócio
                     </h4>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -380,13 +380,13 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                 <div className="flex items-center gap-2 text-emerald-400">
                   <ShieldCheck className="w-5 h-5" />
                   <h4 className="font-extrabold text-base text-slate-100">
-                    Governança Corporativa & Dados Cadastrais
+                    Administração e dados da empresa
                   </h4>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Razão Social</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Nome oficial</span>
                     <span className="text-xs font-semibold text-slate-200 block mt-1 truncate" title={infoEmpresa.razaoSocial}>
                       {infoEmpresa.razaoSocial}
                     </span>
@@ -400,28 +400,28 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                   </div>
 
                   <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Segmento de Listagem</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Nível de regras na bolsa</span>
                     <span className="text-xs font-semibold text-emerald-400 block mt-1">
                       {infoEmpresa.governanca}
                     </span>
                   </div>
 
                   <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Tag Along (Proteção)</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Proteção na venda do controle</span>
                     <span className="text-xs font-bold text-slate-200 block mt-1">
                       {infoEmpresa.tagAlong}
                     </span>
                   </div>
 
                   <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Free Float (Circulação)</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Ações disponíveis no mercado</span>
                     <span className="text-xs font-bold text-slate-200 block mt-1">
                       {infoEmpresa.freeFloat}
                     </span>
                   </div>
 
                   <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Sede & Fundação</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Sede e ano de fundação</span>
                     <span className="text-xs text-slate-300 block mt-1 truncate">
                       {infoEmpresa.sede} • {infoEmpresa.fundacao}
                     </span>
@@ -435,7 +435,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                   <div className="flex items-center gap-2 text-cyan-400">
                     <Activity className="w-5 h-5" />
                     <h4 className="font-extrabold text-base text-slate-100">
-                      {isFII ? 'Métricas & Indicadores do Fundo Imobiliário' : 'Indicadores Fundamentalistas Chave'}
+                      {isFII ? 'Números importantes do fundo imobiliário' : 'Números importantes da empresa'}
                     </h4>
                   </div>
                   <span className="text-xs text-slate-500 font-mono">B3 / CVM</span>
@@ -445,29 +445,29 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                   // Indicadores para FIIs
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">P/VP (Preço/Valor Patrimonial)</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Preço em relação ao patrimônio</span>
                       <span className="text-lg font-black text-slate-100 font-mono mt-1 block">
                         {infoEmpresa.indicadores.pvp.toFixed(2)}x
                       </span>
                       <span className="text-[10px] text-slate-500 mt-0.5 block">
-                        {infoEmpresa.indicadores.pvp < 1 ? 'Negociando com desconto' : 'Com ágio sobre VP'}
+                        {infoEmpresa.indicadores.pvp < 1 ? 'Preço abaixo do patrimônio' : 'Preço acima do patrimônio'}
                       </span>
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Dividend Yield Anual</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Rendimento anual</span>
                       <span className="text-lg font-black text-emerald-400 font-mono mt-1 block">
                         {infoEmpresa.indicadores.dividendYield.toFixed(2)}%
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">Isento de IRPF</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Isento de Imposto de Renda para pessoa física</span>
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">VP por Cota</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Patrimônio por cota</span>
                       <span className="text-lg font-black text-slate-100 font-mono mt-1 block">
                         {(infoEmpresa.indicadores.valorPatrimonialCota || ativo.precoAtual).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">Valor Patrimonial Real</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Parte do patrimônio para cada cota</span>
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
@@ -479,7 +479,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Vacância Física</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Área desocupada</span>
                       <span className="text-lg font-black text-slate-200 font-mono mt-1 block">
                         {infoEmpresa.indicadores.vacanciaFisica !== undefined ? `${infoEmpresa.indicadores.vacanciaFisica}%` : '0%'}
                       </span>
@@ -487,20 +487,20 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Qtd. de Imóveis/Ativos</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Quantidade de imóveis ou ativos</span>
                       <span className="text-lg font-black text-slate-200 font-mono mt-1 block">
                         {infoEmpresa.indicadores.quantidadeImoveis || (ativo.setor?.includes('Papel') ? 'CRIs múltiplos' : 'Diversos')}
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">Portfólio Imobiliário</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Bens que fazem parte do fundo</span>
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5 col-span-2">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Gestão & Administração</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Quem cuida do fundo</span>
                       <span className="text-xs font-semibold text-slate-200 mt-1 block truncate">
                         Gestor: {infoEmpresa.indicadores.gestor || 'Gestora Habilitada'}
                       </span>
                       <span className="text-[10px] text-slate-400 block truncate mt-0.5">
-                        Admin: {infoEmpresa.indicadores.administrador || 'Administrador B3'}
+                        Administrador: {infoEmpresa.indicadores.administrador || 'Administrador registrado'}
                       </span>
                     </div>
                   </div>
@@ -508,15 +508,15 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                   // Indicadores para Ações
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">P/L (Preço / Lucro)</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Preço em relação ao lucro</span>
                       <span className="text-lg font-black text-slate-100 font-mono mt-1 block">
                         {infoEmpresa.indicadores.pl ? `${infoEmpresa.indicadores.pl.toFixed(1)}x` : '-'}
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">Anos p/ retorno em lucro</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Relação entre preço e lucro anual</span>
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">P/VP (Preço / Valor Patr.)</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Preço em relação ao patrimônio</span>
                       <span className="text-lg font-black text-slate-100 font-mono mt-1 block">
                         {infoEmpresa.indicadores.pvp.toFixed(2)}x
                       </span>
@@ -524,7 +524,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">ROE (Rentab. Patrimônio)</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Retorno sobre o patrimônio</span>
                       <span className="text-lg font-black text-emerald-400 font-mono mt-1 block">
                         {infoEmpresa.indicadores.roe ? `${infoEmpresa.indicadores.roe.toFixed(1)}%` : '-'}
                       </span>
@@ -532,15 +532,15 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Dividend Yield (DY)</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Rendimento com dividendos</span>
                       <span className="text-lg font-black text-amber-400 font-mono mt-1 block">
                         {infoEmpresa.indicadores.dividendYield.toFixed(2)}%
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">Retorno em proventos a.a.</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Dividendos recebidos por ano</span>
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">ROIC</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Retorno sobre o capital investido</span>
                       <span className="text-lg font-black text-slate-200 font-mono mt-1 block">
                         {infoEmpresa.indicadores.roic ? `${infoEmpresa.indicadores.roic.toFixed(1)}%` : '-'}
                       </span>
@@ -556,7 +556,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Margem EBITDA</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Margem da operação</span>
                       <span className="text-lg font-black text-slate-200 font-mono mt-1 block">
                         {infoEmpresa.indicadores.margemEbitda ? `${infoEmpresa.indicadores.margemEbitda.toFixed(1)}%` : '-'}
                       </span>
@@ -564,13 +564,13 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     </div>
 
                     <div className="bg-slate-900/90 border border-slate-800/80 rounded-xl p-3.5">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Dívida Líq / EBITDA</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Dívida em relação ao lucro operacional</span>
                       <span className="text-lg font-black text-slate-200 font-mono mt-1 block">
                         {infoEmpresa.indicadores.dividaLiquidaEbitda !== undefined
                           ? `${infoEmpresa.indicadores.dividaLiquidaEbitda.toFixed(2)}x`
                           : '-'}
                       </span>
-                      <span className="text-[10px] text-slate-500 mt-0.5 block">Alavancagem financeira</span>
+                      <span className="text-[10px] text-slate-500 mt-0.5 block">Quanto a dívida pesa sobre o resultado da operação</span>
                     </div>
                   </div>
                 )}
@@ -663,7 +663,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                   <div className="flex items-center gap-2">
                     <BarChart2 className="w-4 h-4 text-emerald-400" />
                     <span className="font-medium">
-                      Evolução do Preço da Cotação — Período de {periodo} {historico ? `(${historico.pontos.length} amostras)` : ''}
+                      Evolução do preço — período de {periodo} {historico ? `(${historico.pontos.length} registros)` : ''}
                     </span>
                   </div>
                   {historico && (
@@ -683,7 +683,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                     <div className="flex items-start gap-3">
                       <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                       <div className="space-y-1">
-                        <h5 className="text-sm font-bold text-amber-200">Período Indisponível</h5>
+                        <h5 className="text-sm font-bold text-amber-200">Não há dados para este período</h5>
                         <p className="text-xs text-slate-300 leading-relaxed">
                           {limparMensagemErro(historicoErro)}
                         </p>
@@ -779,7 +779,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-1 font-mono">
-                                    <span className="text-slate-400">Var. acumulada:</span>
+                                    <span className="text-slate-400">Variação acumulada:</span>
                                     <span className={`font-bold ${isPontoAlta ? 'text-emerald-400' : 'text-rose-400'}`}>
                                       {isPontoAlta ? '+' : ''}
                                       {varPonto.toFixed(2)}%
@@ -824,14 +824,14 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
                 </div>
 
                 <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                  <span className="text-[10px] uppercase font-semibold text-slate-400 block">Preço Médio Período</span>
+                  <span className="text-[10px] uppercase font-semibold text-slate-400 block">Preço médio no período</span>
                   <span className="text-sm font-bold text-slate-200 font-mono mt-0.5 block">
                     {historico ? historico.precoMedio.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : (carregando ? '…' : '-')}
                   </span>
                 </div>
 
                 <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                  <span className="text-[10px] uppercase font-semibold text-slate-400 block">Dividend Yield Atual</span>
+                  <span className="text-[10px] uppercase font-semibold text-slate-400 block">Rendimento atual com dividendos</span>
                   <span className="text-sm font-bold text-amber-400 font-mono mt-0.5 block">
                     {ativo.dividendYield > 0 ? `${ativo.dividendYield.toFixed(2)}% a.a.` : '0.00%'}
                   </span>
@@ -845,7 +845,7 @@ export const AtivoDetalhesModal: React.FC<AtivoDetalhesModalProps> = ({
         {/* Rodapé de Ações Rápidas */}
         <div className="px-6 py-4 border-t border-slate-800 bg-slate-900/90 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-slate-500 text-center sm:text-left">
-            <span>Dados de cotação e perfil corporativo atualizados para {ativo.ticker}</span>
+            <span>Preço e informações da empresa atualizados para {ativo.ticker}</span>
           </div>
           {onOpenNovaOperacao && (
             <button

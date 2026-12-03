@@ -126,14 +126,14 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-xl font-black text-slate-100 tracking-tight leading-tight">
-                  Lançamentos da Carteira
+                  Compras e vendas da carteira
                 </h3>
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono font-semibold border border-slate-700 whitespace-nowrap shrink-0">
                   {operacoes.length} {operacoes.length === 1 ? 'registro' : 'registros'}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                Histórico detalhado de todas as compras e vendas efetuadas na sua carteira.
+                Consulte todas as compras e vendas registradas na sua carteira.
               </p>
             </div>
           </div>
@@ -157,7 +157,7 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
                 onChange={(e) => setFiltroAtivo(e.target.value)}
                 className="w-full py-2 px-3 text-xs rounded-xl bg-slate-950 border border-slate-800 text-slate-200 focus:outline-none focus:border-emerald-500 font-mono font-bold shadow-sm"
               >
-                <option value="TODOS">Todos os Ativos ({tickersDisponiveis.length})</option>
+                <option value="TODOS">Todos os ativos ({tickersDisponiveis.length})</option>
                 {tickersDisponiveis.map((item) => (
                   <option key={item.ticker} value={item.ticker}>
                     {item.ticker} ({item.count})
@@ -193,17 +193,17 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
             className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition whitespace-nowrap w-full sm:w-auto shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Novo Lançamento</span>
+            <span>Registrar compra ou venda</span>
           </button>
         </div>
 
         {/* Barra de Resumo */}
         <div className="px-5 py-2.5 bg-slate-950/60 border-b border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
           <span>
-            Mostrando <strong className="text-slate-200">{filtered.length}</strong> de {operacoes.length} lançamentos
+            Mostrando <strong className="text-slate-200">{filtered.length}</strong> de {operacoes.length} registros
           </span>
           <div className="flex items-center gap-2">
-            <span>Volume Total:</span>
+            <span>Valor total:</span>
             <strong className="text-slate-100 font-mono text-sm">
               {formatarValor(totalOperado)}
             </strong>
@@ -300,12 +300,12 @@ export const LancamentosModal: React.FC<LancamentosModalProps> = ({
             <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 uppercase tracking-wider font-semibold sticky top-0 z-10 backdrop-blur-sm">
               <tr>
                 <th className="py-3 px-4">Data</th>
-                <th className="py-3 px-4">Empresa / Fundo</th>
-                <th className="py-3 px-3">Ticker</th>
+                <th className="py-3 px-4">Empresa ou fundo</th>
+                <th className="py-3 px-3">Código</th>
                 <th className="py-3 px-3 text-center">Operação</th>
-                <th className="py-3 px-3 text-right">Qtd</th>
-                <th className="py-3 px-3 text-right font-bold text-emerald-400">Preço Compra/Venda</th>
-                <th className="py-3 px-3 text-right">Valor Total</th>
+                <th className="py-3 px-3 text-right">Quantidade</th>
+                <th className="py-3 px-3 text-right font-bold text-emerald-400">Preço por unidade</th>
+                <th className="py-3 px-3 text-right">Valor total</th>
                 <th className="py-3 px-4 text-center">Ações</th>
               </tr>
             </thead>
