@@ -131,8 +131,11 @@ builder.Services.AddScoped<IApuracaoFiscalService, ApuracaoFiscalService>();
 builder.Services.AddScoped<ImportacaoB3Service>();
 
 // Serviços de Mercado Real
-builder.Services.AddHttpClient<MarketDataService>();
-builder.Services.AddHttpClient<FundamentalAnalysisService>();
+builder.Services.AddTransient<BrapiResilienceHandler>();
+builder.Services.AddHttpClient<MarketDataService>()
+    .AddHttpMessageHandler<BrapiResilienceHandler>();
+builder.Services.AddHttpClient<FundamentalAnalysisService>()
+    .AddHttpMessageHandler<BrapiResilienceHandler>();
 builder.Services.AddHttpClient("AwesomeApi", client =>
 {
     var awesomeApiUrl = builder.Configuration["MarketData:AwesomeApiUrl"]

@@ -80,26 +80,24 @@ public sealed class FundamentalAnalysisService
         var fimHistorico = agora.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var encoded = Uri.EscapeDataString(symbol);
 
-        var companyTask = GetDocumentAsync($"v2/tickers?search={encoded}&type=stock&limit=12", cancellationToken);
-        var quoteTask = GetDocumentAsync($"v2/stocks/quote?symbols={encoded}", cancellationToken);
-        var financialTask = GetOptionalDocumentAsync($"v2/stocks/financial-data?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
-        var incomeTask = GetOptionalDocumentAsync($"v2/stocks/income-statement?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
-        var balanceTask = GetOptionalDocumentAsync($"v2/stocks/balance-sheet?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
-        var cashFlowTask = GetOptionalDocumentAsync($"v2/stocks/cash-flow?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
-        var statisticsTask = GetOptionalDocumentAsync($"v2/stocks/statistics?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
-        var dividendsTask = GetOptionalDocumentAsync($"v2/stocks/dividends?symbols={encoded}&startDate={inicioHistorico}&endDate={fimHistorico}&sortOrder=desc", cancellationToken);
-
-        await Task.WhenAll(companyTask, quoteTask);
-        await Task.WhenAll(financialTask, incomeTask, balanceTask, cashFlowTask, statisticsTask, dividendsTask);
-
-        using var companyDocument = await companyTask;
-        using var quoteDocument = await quoteTask;
-        using var financialDocument = await financialTask;
-        using var incomeDocument = await incomeTask;
-        using var balanceDocument = await balanceTask;
-        using var cashFlowDocument = await cashFlowTask;
-        using var statisticsDocument = await statisticsTask;
-        using var dividendsDocument = await dividendsTask;
+        // O plano gratuito aceita somente uma chamada simultânea. Manter esta
+        // sequência evita que uma única análise gere HTTP 429 por concorrência.
+        using var companyDocument = await GetDocumentAsync(
+            $"v2/tickers?search={encoded}&type=stock&limit=12", cancellationToken);
+        using var quoteDocument = await GetDocumentAsync(
+            $"v2/stocks/quote?symbols={encoded}", cancellationToken);
+        using var financialDocument = await GetOptionalDocumentAsync(
+            $"v2/stocks/financial-data?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
+        using var incomeDocument = await GetOptionalDocumentAsync(
+            $"v2/stocks/income-statement?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
+        using var balanceDocument = await GetOptionalDocumentAsync(
+            $"v2/stocks/balance-sheet?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
+        using var cashFlowDocument = await GetOptionalDocumentAsync(
+            $"v2/stocks/cash-flow?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
+        using var statisticsDocument = await GetOptionalDocumentAsync(
+            $"v2/stocks/statistics?symbols={encoded}&mode=history&period=annual&startDate={inicioHistorico}&endDate={fimHistorico}", cancellationToken);
+        using var dividendsDocument = await GetOptionalDocumentAsync(
+            $"v2/stocks/dividends?symbols={encoded}&startDate={inicioHistorico}&endDate={fimHistorico}&sortOrder=desc", cancellationToken);
 
         var quoteData = GetFirstResultData(quoteDocument)
             ?? throw new MarketDataException($"A BRAPI não retornou cotação atual para {symbol}.");
