@@ -29,6 +29,7 @@ export interface BazinFinancialPeriod {
   dividendsRecurring?: number | null;
   dividendsExtraordinary?: number | null;
   effectiveTaxRate?: number | null;
+  dividendsPerShare?: number | null;
 }
 
 export interface BazinDataset {
@@ -45,6 +46,9 @@ export interface BazinDataset {
   financialStatementsAsOf?: string | null;
   dividendWindowStart?: string | null;
   dividendWindowEnd?: string | null;
+  marketCapMillions?: number | null;
+  historicalMedianDps?: number | null;
+  conservativeDps?: number | null;
   assumptions?: {
     targetDividendYield?: number;
     wacc?: number;

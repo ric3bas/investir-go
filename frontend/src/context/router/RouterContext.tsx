@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useState, ReactNode, useEffect } from 'react';
 
-export type Route = 'dashboard' | 'carteira' | 'performance' | 'fundamentalista' | 'proventos' | 'noticias' | 'fiscal' | 'admin' | 'login';
+export type Route = 'dashboard' | 'carteira' | 'recomendacoes' | 'performance' | 'fundamentalista' | 'proventos' | 'noticias' | 'fiscal' | 'admin' | 'login';
 
 interface RouterContextType {
   currentRoute: Route;
@@ -16,7 +16,7 @@ export const RouterProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       window.history.replaceState({}, '', '/fundamentalista');
       return 'fundamentalista';
     }
-    const validRoutes: Route[] = ['dashboard', 'carteira', 'performance', 'fundamentalista', 'proventos', 'noticias', 'fiscal', 'admin', 'login'];
+    const validRoutes: Route[] = ['dashboard', 'carteira', 'recomendacoes', 'performance', 'fundamentalista', 'proventos', 'noticias', 'fiscal', 'admin', 'login'];
     return validRoutes.includes(path as Route) ? (path as Route) : 'dashboard';
   };
 

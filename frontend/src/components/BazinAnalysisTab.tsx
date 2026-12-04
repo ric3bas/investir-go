@@ -339,7 +339,7 @@ const FORMULA_GUIDANCE: Record<BazinMetricKey, {
     ],
   },
   dps: {
-    notation: 'DPA = Dividendos totais ÷ Número de ações',
+    notation: 'DPA = Soma dos proventos verificados por ação nos últimos 12 meses',
     terms: [
       { term: 'DPA', meaning: 'dividendos por ação' },
     ],
@@ -373,9 +373,10 @@ const FORMULA_GUIDANCE: Record<BazinMetricKey, {
     ],
   },
   advancedBazinPrice: {
-    notation: 'Preço-teto conservador = Menor DPA recorrente ÷ DY mínimo',
+    notation: 'Preço-teto conservador = Menor entre DPA atual e mediana histórica ÷ DY mínimo',
     terms: [
-      { term: 'DPA recorrente', meaning: 'dividendos habituais pagos por ação' },
+      { term: 'DPA atual', meaning: 'proventos verificados por ação nos últimos 12 meses' },
+      { term: 'Mediana histórica', meaning: 'valor central dos cinco últimos anos completos com proventos' },
       { term: 'DY mínimo', meaning: 'Dividend Yield mínimo escolhido para a análise' },
     ],
   },
@@ -442,6 +443,34 @@ const formatMetric = (metric: BazinMetric) => {
   return number.format(metric.value);
 };
 
+const getMetricReference = (key: BazinMetricKey, analysis: BazinAnalysis): { value: string; basis: string } => {
+  const scoring: Partial<Record<BazinMetricKey, string>> = {
+    revenueCagr: '≥ 5% ao ano',
+    netIncomeCagr: '≥ 5% ao ano',
+    ebitdaMargin: '≥ 20% na média histórica',
+    roe: '≥ 15%',
+    currentRatio: '≥ 1,2×',
+    netDebtEbitda: '≤ 2,5×',
+    interestCoverage: '≥ 3×',
+    freeCashFlow: '> R$ 0',
+    pe: '> 0 e ≤ 12×',
+    evEbitda: '> 0 e ≤ 8×',
+    priceBook: '> 0 e ≤ 2×',
+    priceFcf: '> 0 e ≤ 15×',
+    dividendYield: '≥ 6%',
+    payout: '> 0% e ≤ 85%',
+  };
+  if (scoring[key]) return { value: scoring[key], basis: 'Critério da nota' };
+  if (key === 'advancedBazinPrice') return { value: `≥ cotação (${currency.format(analysis.dataset.price)})`, basis: 'Critério da nota' };
+  if (key === 'bazinPrice' || key === 'grahamPrice') return { value: `≥ cotação (${currency.format(analysis.dataset.price)})`, basis: 'Comparação de preço' };
+  if (key === 'grahamMarginOfSafety' || key === 'marginOfSafety') return { value: '≥ 0%', basis: 'Comparação de preço' };
+  const positive: Partial<Record<BazinMetricKey, string>> = {
+    netMargin: '> 0%', eps: '> R$ 0', roic: '> 0%', fcff: '> R$ 0', dps: '> R$ 0', recurringDps: '> R$ 0',
+  };
+  if (positive[key]) return { value: positive[key], basis: 'Ponto de partida' };
+  return { value: 'Sem limite fixo', basis: 'Avaliar no contexto' };
+};
+
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const formatFinancialAmount = (value: number) => `${currency.format(value)} milhões`;
 
@@ -484,6 +513,17 @@ const getMetricExplanation = (metric: BazinMetric, analysis: BazinAnalysis): Ind
         }
         break;
       }
+      case 'netIncomeCagr': {
+        const anos = ultimoPeriodo.year - primeiroPeriodo.year;
+        if (isFiniteNumber(primeiroPeriodo.netIncome) && isFiniteNumber(ultimoPeriodo.netIncome) && anos > 0) {
+          setCalculation([
+            { label: `Lucro líquido em ${primeiroPeriodo.year}`, value: formatFinancialAmount(primeiroPeriodo.netIncome) },
+            { label: `Lucro líquido em ${ultimoPeriodo.year}`, value: formatFinancialAmount(ultimoPeriodo.netIncome) },
+            { label: 'Período analisado', value: `${anos} anos` },
+          ], `(${formatFinancialAmount(ultimoPeriodo.netIncome)} ÷ ${formatFinancialAmount(primeiroPeriodo.netIncome)})^(1 ÷ ${anos}) − 1 = ${percentage.format(metric.value)}`);
+        }
+        break;
+      }
       case 'ebitdaMargin':
         if (isFiniteNumber(ultimoPeriodo.ebitda) && isFiniteNumber(ultimoPeriodo.revenue)) {
           setCalculation([
@@ -491,6 +531,22 @@ const getMetricExplanation = (metric: BazinMetric, analysis: BazinAnalysis): Ind
             { label: `Receita em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.revenue) },
             { label: 'Margem da operação calculada', value: percentage.format(metric.value) },
           ], `${formatFinancialAmount(ultimoPeriodo.ebitda)} ÷ ${formatFinancialAmount(ultimoPeriodo.revenue)} × 100 = ${percentage.format(metric.value)}`);
+        }
+        break;
+      case 'netMargin':
+        if (isFiniteNumber(ultimoPeriodo.netIncome) && isFiniteNumber(ultimoPeriodo.revenue)) {
+          setCalculation([
+            { label: `Lucro líquido em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.netIncome) },
+            { label: `Receita em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.revenue) },
+          ], `${formatFinancialAmount(ultimoPeriodo.netIncome)} ÷ ${formatFinancialAmount(ultimoPeriodo.revenue)} × 100 = ${percentage.format(metric.value)}`);
+        }
+        break;
+      case 'eps':
+        if (isFiniteNumber(ultimoPeriodo.netIncome) && isFiniteNumber(ultimoPeriodo.dilutedShares)) {
+          setCalculation([
+            { label: `Lucro líquido em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.netIncome) },
+            { label: `Ações diluídas em ${ano}`, value: `${number.format(ultimoPeriodo.dilutedShares)} milhões` },
+          ], `${formatFinancialAmount(ultimoPeriodo.netIncome)} ÷ ${number.format(ultimoPeriodo.dilutedShares)} milhões = ${currency.format(metric.value)}`);
         }
         break;
       case 'roe':
@@ -517,6 +573,14 @@ const getMetricExplanation = (metric: BazinMetric, analysis: BazinAnalysis): Ind
         }
         break;
       }
+      case 'currentRatio':
+        if (isFiniteNumber(ultimoPeriodo.currentAssets) && isFiniteNumber(ultimoPeriodo.currentLiabilities)) {
+          setCalculation([
+            { label: `Ativo circulante em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.currentAssets) },
+            { label: `Passivo circulante em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.currentLiabilities) },
+          ], `${formatFinancialAmount(ultimoPeriodo.currentAssets)} ÷ ${formatFinancialAmount(ultimoPeriodo.currentLiabilities)} = ${number.format(metric.value)}×`);
+        }
+        break;
       case 'netDebtEbitda': {
         const dividaLiquida = isFiniteNumber(ultimoPeriodo.grossDebt)
           ? ultimoPeriodo.grossDebt - (ultimoPeriodo.cash ?? 0)
@@ -539,6 +603,14 @@ const getMetricExplanation = (metric: BazinMetric, analysis: BazinAnalysis): Ind
           ], `${formatFinancialAmount(ultimoPeriodo.ebit)} ÷ ${formatFinancialAmount(ultimoPeriodo.interestExpense)} = ${number.format(metric.value)}×`);
         }
         break;
+      case 'freeCashFlow':
+        if (isFiniteNumber(ultimoPeriodo.operatingCashFlow) && isFiniteNumber(ultimoPeriodo.capex)) {
+          setCalculation([
+            { label: `Caixa operacional em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.operatingCashFlow) },
+            { label: `Investimentos em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.capex) },
+          ], `${formatFinancialAmount(ultimoPeriodo.operatingCashFlow)} − ${formatFinancialAmount(ultimoPeriodo.capex)} = ${formatFinancialAmount(metric.value)}`);
+        }
+        break;
       case 'pe': {
         const lucroPorAcao = analysis.metrics.eps.value;
         if (isFiniteNumber(lucroPorAcao) && precoAtual > 0) {
@@ -551,7 +623,7 @@ const getMetricExplanation = (metric: BazinMetric, analysis: BazinAnalysis): Ind
         break;
       }
       case 'evEbitda': {
-        const valorMercado = isFiniteNumber(ultimoPeriodo.dilutedShares) ? precoAtual * ultimoPeriodo.dilutedShares : null;
+        const valorMercado = analysis.dataset.marketCapMillions;
         const dividaLiquida = isFiniteNumber(ultimoPeriodo.grossDebt) ? ultimoPeriodo.grossDebt - (ultimoPeriodo.cash ?? 0) : null;
         const valorFirma = isFiniteNumber(valorMercado) && isFiniteNumber(dividaLiquida) ? valorMercado + dividaLiquida : null;
         if (isFiniteNumber(valorFirma) && isFiniteNumber(ultimoPeriodo.ebitda)) {
@@ -563,11 +635,45 @@ const getMetricExplanation = (metric: BazinMetric, analysis: BazinAnalysis): Ind
         }
         break;
       }
+      case 'priceBook':
+        if (isFiniteNumber(analysis.dataset.marketCapMillions) && isFiniteNumber(ultimoPeriodo.equity)) {
+          setCalculation([
+            { label: 'Valor de mercado', value: formatFinancialAmount(analysis.dataset.marketCapMillions) },
+            { label: `Patrimônio líquido em ${ano}`, value: formatFinancialAmount(ultimoPeriodo.equity) },
+          ], `${formatFinancialAmount(analysis.dataset.marketCapMillions)} ÷ ${formatFinancialAmount(ultimoPeriodo.equity)} = ${number.format(metric.value)}×`);
+        }
+        break;
+      case 'priceFcf':
+        if (isFiniteNumber(analysis.dataset.marketCapMillions) && isFiniteNumber(analysis.metrics.freeCashFlow.value)) {
+          setCalculation([
+            { label: 'Valor de mercado', value: formatFinancialAmount(analysis.dataset.marketCapMillions) },
+            { label: `Fluxo de caixa livre em ${ano}`, value: formatFinancialAmount(analysis.metrics.freeCashFlow.value) },
+          ], `${formatFinancialAmount(analysis.dataset.marketCapMillions)} ÷ ${formatFinancialAmount(analysis.metrics.freeCashFlow.value)} = ${number.format(metric.value)}×`);
+        }
+        break;
+      case 'dps':
+        setCalculation([
+          { label: 'Proventos verificados por ação nos últimos 12 meses', value: currency.format(metric.value) },
+        ], `Soma dos pagamentos verificados por ação = ${currency.format(metric.value)}`);
+        break;
+      case 'bazinPrice': {
+        const dpa = analysis.metrics.dps.value;
+        const minimo = analysis.dataset.assumptions?.targetDividendYield ?? 0.06;
+        if (isFiniteNumber(dpa)) {
+          setCalculation([
+            { label: 'DPA nos últimos 12 meses', value: currency.format(dpa) },
+            { label: 'Dividend Yield mínimo', value: percentage.format(minimo) },
+          ], `${currency.format(dpa)} ÷ ${percentage.format(minimo)} = ${currency.format(metric.value)}`);
+        }
+        break;
+      }
       case 'advancedBazinPrice': {
         const dividendYieldMinimo = analysis.dataset.assumptions?.targetDividendYield ?? 0.06;
-        const dpaConservador = metric.value * dividendYieldMinimo;
-        setCalculation([
-          { label: 'DPA recorrente conservador', value: currency.format(dpaConservador) },
+        const dpaConservador = analysis.dataset.conservativeDps;
+        if (isFiniteNumber(dpaConservador)) setCalculation([
+          { label: 'DPA dos últimos 12 meses', value: analysis.metrics.dps.value === null ? 'Não disponível' : currency.format(analysis.metrics.dps.value) },
+          { label: 'Mediana histórica', value: analysis.dataset.historicalMedianDps === null || analysis.dataset.historicalMedianDps === undefined ? 'Não disponível' : currency.format(analysis.dataset.historicalMedianDps) },
+          { label: 'DPA conservador usado', value: currency.format(dpaConservador) },
           { label: 'Dividend Yield mínimo', value: percentage.format(dividendYieldMinimo) },
           { label: 'Preço máximo conservador', value: currency.format(metric.value) },
         ], `${currency.format(dpaConservador)} ÷ ${percentage.format(dividendYieldMinimo)} = ${currency.format(metric.value)}`);
@@ -584,6 +690,16 @@ const getMetricExplanation = (metric: BazinMetric, analysis: BazinAnalysis): Ind
             { label: `Valor patrimonial por ação em ${ano}`, value: currency.format(valorPatrimonialPorAcao) },
             { label: 'Valor de Graham calculado', value: currency.format(metric.value) },
           ], `√(22,5 × ${currency.format(lucroPorAcao)} × ${currency.format(valorPatrimonialPorAcao)}) = ${currency.format(metric.value)}`);
+        }
+        break;
+      }
+      case 'grahamMarginOfSafety': {
+        const graham = analysis.metrics.grahamPrice.value;
+        if (isFiniteNumber(graham) && precoAtual > 0) {
+          setCalculation([
+            { label: 'Valor de Graham', value: currency.format(graham) },
+            { label: 'Preço da ação', value: currency.format(precoAtual) },
+          ], `((${currency.format(graham)} ÷ ${currency.format(precoAtual)}) − 1) × 100 = ${percentage.format(metric.value)}`);
         }
         break;
       }
@@ -1091,15 +1207,16 @@ const MetricTableGroup: React.FC<{
   <section className="ig-surface min-w-0 overflow-hidden">
     <div className="border-b border-white/[0.06] px-4 py-3.5">
       <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-200"><Gauge className="h-4 w-4 text-emerald-300" /> {title}</h3>
-      <p className="mt-1 text-[11px] text-slate-500">{description}</p>
+      <p className="mt-1 text-[11px] text-slate-500">{description} A referência indica o critério da nota ou um ponto de partida para interpretar o resultado.</p>
     </div>
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+      <table className="w-full min-w-[960px] border-collapse text-left text-xs">
         <thead className="bg-white/[0.025] text-[10px] uppercase tracking-wider text-slate-500">
           <tr>
             <th className="px-4 py-2.5">Indicador</th>
             <th className="px-3 py-2.5">Nome completo</th>
             <th className="px-3 py-2.5 text-right">Resultado</th>
+            <th className="px-3 py-2.5">Referência esperada</th>
             <th className="px-3 py-2.5">Período</th>
             <th className="px-3 py-2.5">Situação</th>
             <th className="px-4 py-2.5 text-center">Detalhes</th>
@@ -1109,11 +1226,13 @@ const MetricTableGroup: React.FC<{
           {metricKeys.map((key) => {
             const metric = analysis.metrics[key];
             const band = getMetricBand(metric);
+            const reference = getMetricReference(key, analysis);
             return (
               <tr key={key} className="transition hover:bg-white/[0.025]">
                 <td className="px-4 py-3"><span className="rounded-md border border-white/[0.07] bg-white/[0.035] px-2 py-1 font-mono text-[10px] font-black text-cyan-300">{METRIC_SHORT_LABELS[key]}</span></td>
                 <td className="px-3 py-3 font-semibold text-slate-300">{metric.label}</td>
                 <td className="px-3 py-3 text-right font-mono font-black tabular-nums text-slate-100">{formatMetric(metric)}</td>
+                <td className="px-3 py-3"><span className="block font-mono text-[11px] tabular-nums text-cyan-200/80">{reference.value}</span><span className="mt-0.5 block text-[10px] text-slate-500">{reference.basis}</span></td>
                 <td className="px-3 py-3 font-mono text-[10px] tabular-nums text-slate-500">{getMetricPeriod(key, analysis)}</td>
                 <td className="px-3 py-3">
                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${band.className}`}><i className={`h-1.5 w-1.5 rounded-full ${band.dotClassName}`} />{band.label}</span>
@@ -1143,6 +1262,249 @@ const getRequestError = (error: unknown) => {
     return response?.data?.detail ?? response?.data?.title ?? 'Não foi possível consultar os dados da empresa.';
   }
   return 'Não foi possível consultar os dados da empresa.';
+};
+
+type ReportTab = 'valuation' | 'buffett' | 'barsi' | 'dividends' | 'risks' | 'financial' | 'trade' | 'media' | 'indicators';
+const REPORT_TABS: Array<{ id: ReportTab; label: string }> = [
+  { id: 'valuation', label: 'Valuation' }, { id: 'buffett', label: 'Buffett' },
+  { id: 'barsi', label: 'Barsi' }, { id: 'dividends', label: 'Dividendos' },
+  { id: 'risks', label: 'Riscos' }, { id: 'financial', label: 'Financeiro' },
+  { id: 'trade', label: 'Trade' }, { id: 'media', label: 'Mídia' },
+  { id: 'indicators', label: 'Indicadores' },
+];
+
+const ReportRows: React.FC<{ analysis: BazinAnalysis; keys: BazinMetricKey[] }> = ({ analysis, keys }) => (
+  <div className="rounded-xl border border-white/[0.07] bg-[#070c16]/65 px-4">
+    {keys.map((key) => {
+      const metric = analysis.metrics[key];
+      const reference = getMetricReference(key, analysis);
+      const band = getMetricBand(metric);
+      return <div key={key} className="flex items-center justify-between gap-4 border-b border-white/[0.06] py-3 last:border-0">
+        <div className="min-w-0"><span className="block text-xs font-medium text-slate-400">{metric.label}</span><span className="mt-0.5 block text-[10px] text-slate-500">Referência: {reference.value}</span></div>
+        <span className="flex shrink-0 items-center gap-2 font-mono text-xs font-bold tabular-nums text-slate-100">{formatMetric(metric)}<i className={`h-1.5 w-1.5 rounded-full ${band.dotClassName}`} /></span>
+      </div>;
+    })}
+  </div>
+);
+
+const ReportNote: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <div className="rounded-xl border border-white/[0.07] bg-[#070c16]/65 p-4">
+    <h4 className="text-[10px] font-extrabold uppercase tracking-[0.13em] text-slate-500">{title}</h4>
+    <p className="mt-2 text-sm leading-relaxed text-slate-300">{children}</p>
+  </div>
+);
+
+const ReportScore: React.FC<{ label: string; score: number | null }> = ({ label, score }) => (
+  <div className="pt-1">
+    <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-400"><span>{label}</span><strong className="font-mono tabular-nums text-slate-100">{score === null ? 'N/D' : `${scoreNumber.format(score)}/10`}</strong></div>
+    <div className="h-1.5 overflow-hidden rounded-full bg-slate-700/70"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${Math.max(0, Math.min(score ?? 0, 10)) * 10}%` }} /></div>
+  </div>
+);
+
+const categoryScore = (analysis: BazinAnalysis, id: BazinAnalysis['categories'][number]['id']) => {
+  const category = analysis.categories.find((item) => item.id === id);
+  return category?.score == null || !category.weight ? null : category.score / category.weight * 10;
+};
+
+type MetricAssessment = { label: string; className: string };
+const ASSESSMENT_COLORS = {
+  bad: 'bg-rose-400/10 text-rose-300',
+  weak: 'bg-orange-400/10 text-orange-300',
+  fair: 'bg-amber-400/10 text-amber-300',
+  good: 'bg-cyan-400/10 text-cyan-300',
+  great: 'bg-emerald-400/10 text-emerald-300',
+  neutral: 'bg-slate-400/10 text-slate-400',
+};
+
+const getMetricAssessment = (metric: BazinMetric, analysis: BazinAnalysis): MetricAssessment => {
+  const value = metric.value;
+  if (value === null) return { label: 'Não disponível', className: ASSESSMENT_COLORS.neutral };
+  if (metric.key === 'dividendYield') {
+    if (value > 0.08) return { label: 'Alto · verificar', className: ASSESSMENT_COLORS.fair };
+    if (value >= 0.06) return { label: 'Bom', className: ASSESSMENT_COLORS.great };
+    if (value >= 0.04) return { label: 'Razoável', className: ASSESSMENT_COLORS.fair };
+    return { label: 'Baixo', className: ASSESSMENT_COLORS.weak };
+  }
+  const positive: Partial<Record<BazinMetricKey, [number, number, number, number]>> = {
+    revenueCagr: [0, 0.03, 0.05, 0.08],
+    netIncomeCagr: [0, 0.03, 0.05, 0.08],
+    ebitdaMargin: [0, 0.12, 0.20, 0.25],
+    roe: [0, 0.10, 0.15, 0.18],
+    roic: [0, 0.08, 0.12, 0.15],
+    currentRatio: [1, 1.2, 1.5, 2],
+    interestCoverage: [1, 2, 3, 4],
+    grahamMarginOfSafety: [0, 0.10, 0.20, 0.30],
+    marginOfSafety: [0, 0.10, 0.25, 0.40],
+  };
+  const range = positive[metric.key];
+  if (range) {
+    if (value < range[0]) return { label: 'Péssimo', className: ASSESSMENT_COLORS.bad };
+    if (value < range[1]) return { label: 'Fraco', className: ASSESSMENT_COLORS.weak };
+    if (value < range[2]) return { label: 'Razoável', className: ASSESSMENT_COLORS.fair };
+    if (value < range[3]) return { label: 'Bom', className: ASSESSMENT_COLORS.good };
+    return { label: value >= range[3] * 1.3 ? 'Excelente' : 'Ótimo', className: ASSESSMENT_COLORS.great };
+  }
+  const upperLimit: Partial<Record<BazinMetricKey, number>> = {
+    netDebtEbitda: 2.5, pe: 12, evEbitda: 8, priceBook: 2, priceFcf: 15,
+  };
+  const limit = upperLimit[metric.key];
+  if (limit !== undefined) {
+    if (metric.key === 'netDebtEbitda' && value <= 0) return { label: 'Caixa líquido', className: ASSESSMENT_COLORS.great };
+    if (value <= 0) return { label: 'Não interpretável', className: ASSESSMENT_COLORS.neutral };
+    return value <= limit
+      ? { label: 'Dentro do critério', className: ASSESSMENT_COLORS.great }
+      : { label: 'Acima do limite', className: ASSESSMENT_COLORS.weak };
+  }
+  if (metric.key === 'freeCashFlow') return value > 0
+    ? { label: 'Positivo', className: ASSESSMENT_COLORS.great }
+    : { label: 'Negativo', className: ASSESSMENT_COLORS.bad };
+  if (metric.key === 'payout') return value > 0 && value <= 0.85
+    ? { label: 'Dentro do critério', className: ASSESSMENT_COLORS.great }
+    : { label: 'Fora do critério', className: ASSESSMENT_COLORS.weak };
+  if (metric.key === 'bazinPrice' || metric.key === 'advancedBazinPrice' || metric.key === 'grahamPrice') return value >= analysis.dataset.price
+    ? { label: 'Acima da cotação', className: ASSESSMENT_COLORS.great }
+    : { label: 'Abaixo da cotação', className: ASSESSMENT_COLORS.weak };
+  return { label: 'Informativo', className: ASSESSMENT_COLORS.neutral };
+};
+
+const FEATURED_INDICATORS: BazinMetricKey[] = ['pe', 'dividendYield', 'evEbitda', 'roe', 'priceBook', 'payout'];
+const INDICATOR_ORDER = [...FEATURED_INDICATORS, ...METRIC_GROUPS.flatMap((group) => group.keys).filter((key) => !FEATURED_INDICATORS.includes(key))];
+
+const AboutModal: React.FC<{ title: string; text: string; onClose: () => void }> = ({ title, text, onClose }) => {
+  const titleId = React.useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        closeRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/75 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#0d1b2c] p-5 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-2"><Info className="h-4 w-4 text-emerald-300" aria-hidden="true" /><h3 id={titleId} className="text-base font-extrabold text-slate-100">{title}</h3></div>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Fechar sobre" className="rounded-lg p-1 text-slate-400 hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"><X className="h-4 w-4" /></button>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-slate-300">{text}</p>
+      </div>
+    </div>,
+    document.body,
+  );
+};
+
+const IndicatorCards: React.FC<{ analysis: BazinAnalysis; onAbout: (title: string, text: string) => void }> = ({ analysis, onAbout }) => (
+  <section aria-labelledby="indicator-cards-title">
+    <div className="mb-4">
+      <h3 id="indicator-cards-title" className="text-base font-extrabold text-slate-100">Indicadores da empresa</h3>
+      <p className="mt-1 text-xs leading-relaxed text-slate-400">Abra um card para ver o significado, os dados usados e a fórmula. As faixas são referências do modelo e não substituem comparação com empresas do mesmo setor.</p>
+    </div>
+    <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {INDICATOR_ORDER.map((key) => {
+        const metric = analysis.metrics[key];
+        const explanation = getMetricExplanation(metric, analysis);
+        const reference = getMetricReference(key, analysis);
+        const assessment = getMetricAssessment(metric, analysis);
+        return <details key={key} className="group min-w-0 rounded-xl border border-white/[0.09] bg-[#070c16]/65 transition-colors open:border-emerald-400/25 open:bg-[#102238]">
+          <summary className="cursor-pointer list-none p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/60 [&::-webkit-details-marker]:hidden">
+            <span className="flex items-start justify-between gap-3"><span className="text-xs font-semibold text-slate-400">{METRIC_SHORT_LABELS[key]} <span className="text-slate-500">· {metric.label}</span></span><Info className="h-4 w-4 shrink-0 text-slate-500 transition-colors group-open:text-emerald-300" aria-hidden="true" /></span>
+            <span className="mt-3 flex flex-wrap items-center justify-between gap-2"><strong className="font-mono text-xl font-black tabular-nums text-slate-100">{formatMetric(metric)}</strong><span className={`rounded-md px-2 py-1 text-[10px] font-extrabold ${assessment.className}`}>{assessment.label}</span></span>
+            <span className="mt-2 block text-[10px] text-slate-500">Referência: {reference.value} · {reference.basis}</span>
+          </summary>
+          <div className="space-y-3 border-t border-white/[0.08] px-4 pb-4 pt-3 text-xs leading-relaxed">
+            <div><h4 className="font-extrabold text-slate-300">O que significa</h4><p className="mt-1 text-slate-400">{explanation.description}</p></div>
+            <div><h4 className="font-extrabold text-slate-300">Fórmula usada</h4><p className="mt-1 rounded-lg bg-black/20 p-2 font-mono text-[11px] text-cyan-200">{explanation.formulaNotation ?? explanation.formula}</p></div>
+            {explanation.calculationData?.length ? <div><h4 className="font-extrabold text-slate-300">Valores da conta</h4><dl className="mt-1 space-y-1">{explanation.calculationData.map((item) => <div key={item.label} className="flex justify-between gap-3"><dt className="text-slate-500">{item.label}</dt><dd className="shrink-0 font-mono tabular-nums text-slate-200">{item.value}</dd></div>)}</dl>{explanation.calculationExpression && <p className="mt-2 break-words rounded-lg bg-emerald-400/[0.07] p-2 font-mono text-[11px] tabular-nums text-emerald-200">{explanation.calculationExpression}</p>}</div> : <p className="text-slate-500">{metric.value === null ? 'Dados insuficientes para calcular este indicador.' : 'A fonte não detalha todos os valores de origem desta conta.'}</p>}
+            <p className="border-t border-white/[0.07] pt-3 text-slate-400">{explanation.interpretation}</p>
+            {explanation.disclaimer && <button type="button" onClick={() => onAbout(`Sobre ${metric.label}`, explanation.disclaimer!)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-400 hover:bg-white/[0.06] hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"><Info className="h-3.5 w-3.5" aria-hidden="true" /> Sobre este indicador</button>}
+          </div>
+        </details>;
+      })}
+    </div>
+  </section>
+);
+
+const FundamentalReport: React.FC<{ analysis: BazinAnalysis }> = ({ analysis }) => {
+  const [tab, setTab] = useState<ReportTab>('valuation');
+  const [about, setAbout] = useState<{ title: string; text: string } | null>(null);
+  const { dataset, metrics } = analysis;
+  const score = analysis.totalScore === null ? null : analysis.totalScore / 10;
+  const annualDividends = [...dataset.periods].filter((period) => period.dividendsPerShare != null).sort((a, b) => a.year - b.year);
+  const averageDps = annualDividends.length ? annualDividends.reduce((sum, period) => sum + (period.dividendsPerShare ?? 0), 0) / annualDividends.length : null;
+  const upside = analysis.dcfScenarios.find((scenario) => scenario.id === 'base')?.fairPrice;
+  const baseUpside = upside != null && dataset.price > 0 ? upside / dataset.price - 1 : null;
+
+  return <>
+    <section className="ig-surface p-5 sm:p-6" aria-label={`Resumo de ${dataset.ticker}`}>
+      <div className="flex flex-col gap-5 md:flex-row md:items-start">
+        <div className="flex items-center gap-4 md:shrink-0">
+          <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-[7px] border-emerald-500/50 bg-[#070c16]/65 text-center">
+            <strong className="font-mono text-xl font-black tabular-nums text-white">{score === null ? '—' : scoreNumber.format(score)}</strong><span className="text-[10px] text-slate-500">/10</span>
+          </div>
+          <div className="md:hidden"><h3 className="font-mono text-xl font-black text-white">{dataset.ticker}</h3><p className="text-xs text-slate-400">{dataset.name}</p></div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="hidden items-baseline gap-2 md:flex"><h3 className="font-mono text-2xl font-black text-white">{dataset.ticker}</h3><span className="text-sm text-slate-400">{dataset.name}</span></div>
+          <p className="mt-1 text-[11px] text-slate-500">{dataset.sector}{dataset.subsector ? ` · ${dataset.subsector}` : ''} · Exercício {dataset.periods[dataset.periods.length - 1]?.year ?? 'não disponível'}</p>
+          <p className="mt-3 max-w-5xl text-sm leading-relaxed text-slate-300">{getAnalysisSummary(analysis)} A nota usa {percentage.format(analysis.dataCoverage)} dos critérios disponíveis. Cotação de {currency.format(dataset.price)} em {formatSourceDateTime(dataset.quoteAsOf ?? dataset.asOf)}.</p>
+        </div>
+      </div>
+    </section>
+
+    <section className="ig-surface overflow-hidden" aria-label="Relatório fundamentalista">
+      <nav className="flex overflow-x-auto border-b border-white/[0.08]" aria-label="Seções da análise">
+        {REPORT_TABS.map((item) => <button key={item.id} type="button" onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined} className={`shrink-0 border-b-2 px-4 py-3.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${tab === item.id ? 'border-emerald-400 bg-emerald-400/[0.07] text-white' : 'border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'}`}>{item.label}</button>)}
+      </nav>
+      <div className="space-y-4 p-4 sm:p-6">
+        {tab === 'valuation' && <>
+          <div className="grid gap-4 lg:grid-cols-2"><ReportRows analysis={analysis} keys={['bazinPrice', 'advancedBazinPrice', 'grahamPrice', 'marginOfSafety']} /><ReportRows analysis={analysis} keys={['pe', 'priceBook', 'evEbitda', 'priceFcf']} /></div>
+          <ReportScore label="Score de valuation" score={categoryScore(analysis, 'valuation')} />
+          {baseUpside !== null && <ReportNote title="Cenário base pelo fluxo de caixa">Valor estimado em {currency.format(upside!)}; diferença de {percentage.format(baseUpside)} em relação à cotação. É uma estimativa sensível às premissas de crescimento e retorno.</ReportNote>}
+          <ReportNote title="Leitura de valuation">{metrics.marginOfSafety.value == null ? 'Não há dados suficientes para comparar a cotação ao preço máximo conservador.' : metrics.marginOfSafety.value >= 0 ? 'A cotação está abaixo do preço máximo conservador calculado pelo método Bazin.' : 'A cotação está acima do preço máximo conservador calculado pelo método Bazin.'} Os múltiplos devem ser comparados com empresas do mesmo setor; a fonte atual não oferece essa comparação.</ReportNote>
+        </>}
+        {tab === 'buffett' && <>
+          <div className="grid gap-4 lg:grid-cols-2"><ReportRows analysis={analysis} keys={['roe', 'roic', 'grahamPrice', 'grahamMarginOfSafety']} /><div className="rounded-xl border border-white/[0.07] bg-[#070c16]/65 p-4"><ReportScore label="Qualidade do negócio" score={categoryScore(analysis, 'quality')} /><p className="mt-4 text-xs leading-relaxed text-slate-400">Vantagem competitiva e qualidade da gestão dependem de dados qualitativos verificáveis e não entram na nota atual.</p></div></div>
+          <ReportNote title="Critérios de qualidade">O modelo considera crescimento da receita e do lucro, margem operacional média, retorno sobre o patrimônio e estabilidade das margens. O ROIC é exibido como dado adicional e pode não se aplicar a instituições financeiras.</ReportNote>
+        </>}
+        {tab === 'barsi' && <>
+          <ReportRows analysis={analysis} keys={['dividendYield', 'payout', 'dps', 'recurringDps', 'bazinPrice']} />
+          <ReportScore label="Score de dividendos" score={categoryScore(analysis, 'dividends')} />
+          <ReportNote title="Estratégia de dividendos">O Dividend Yield de referência do modelo é 6% ao ano. A pontuação também considera a frequência dos pagamentos nos últimos cinco anos e payout entre 0% e 85%, quando o período dos dados permite calculá-lo. Pagamentos recorrentes não são separados com segurança pela fonte atual.</ReportNote>
+        </>}
+        {tab === 'dividends' && <>
+          <ReportRows analysis={analysis} keys={['dps', 'dividendYield', 'payout']} />
+          {averageDps !== null ? <><p className="text-xs text-slate-400">DPA médio dos exercícios disponíveis: <strong className="font-mono text-slate-100">{currency.format(averageDps)}</strong></p><div className="rounded-xl border border-white/[0.07] bg-[#070c16]/65 p-4"><h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Dividendos por ação · pagamentos verificados</h4><div className="mt-5 flex h-44 items-end gap-2 sm:gap-4">{annualDividends.map((period) => { const amount = period.dividendsPerShare ?? 0; const max = Math.max(...annualDividends.map((item) => item.dividendsPerShare ?? 0), 0.01); return <div key={period.year} className="flex h-full min-w-0 flex-1 flex-col justify-end text-center"><span className="mb-1 font-mono text-[10px] tabular-nums text-slate-400">{currency.format(amount)}</span><div className="min-h-1 rounded-t bg-emerald-500/75" style={{ height: `${Math.max(2, amount / max * 100)}%` }} /><span className="mt-1.5 font-mono text-[10px] text-slate-500">{period.year}</span></div>; })}</div></div></> : <ReportNote title="Histórico de dividendos">A fonte não retornou pagamentos anuais verificados suficientes para construir o gráfico.</ReportNote>}
+          <ReportNote title="Como ler">O histórico usa o ano de pagamento dos proventos verificados. O Dividend Yield atual usa os últimos 12 meses e a cotação atual, portanto não deve ser comparado diretamente com um yield histórico calculado por outro preço.</ReportNote>
+        </>}
+        {tab === 'risks' && <>
+          <span className="inline-flex rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200">{analysis.alerts.length ? `${analysis.alerts.length} alertas e limites` : 'Nenhum alerta calculado'}</span>
+          <div className="grid gap-3">{analysis.alerts.map((alert) => <ReportNote key={alert} title="Alerta do modelo">{alert}</ReportNote>)}</div>
+          <ReportNote title="Cobertura dos dados">{percentage.format(analysis.dataCoverage)} dos critérios estão disponíveis. Risco macroeconômico, regulatório e competitivo exigem fontes próprias e não são classificados automaticamente nesta análise.</ReportNote>
+        </>}
+        {tab === 'financial' && <>
+          <p className="text-xs text-slate-500">Período de referência: exercício {dataset.periods[dataset.periods.length - 1]?.year ?? 'não disponível'}</p>
+          <div className="grid gap-4 lg:grid-cols-2"><ReportRows analysis={analysis} keys={['revenueCagr', 'ebitdaMargin', 'netMargin', 'roe']} /><ReportRows analysis={analysis} keys={['currentRatio', 'netDebtEbitda', 'interestCoverage', 'freeCashFlow']} /></div>
+          <FinancialEvolution analysis={analysis} />
+        </>}
+        {(tab === 'trade' || tab === 'media') && <ReportNote title={tab === 'trade' ? 'Análise de trade indisponível' : 'Cobertura de mídia indisponível'}>{tab === 'trade' ? 'A consulta atual não traz série de preços e volume suficiente para gerar sinais técnicos verificáveis.' : 'A consulta atual não traz notícias, consenso de analistas ou fontes de mídia verificadas para esta empresa.'}</ReportNote>}
+        {tab === 'indicators' && <IndicatorCards analysis={analysis} onAbout={(title, text) => setAbout({ title, text })} />}
+      </div>
+    </section>
+    <footer className="flex justify-center"><button type="button" onClick={() => setAbout({ title: 'Sobre a análise', text: 'Esta análise tem finalidade educacional e usa apenas os dados disponíveis nas fontes informadas. As notas e faixas são critérios do modelo; não representam recomendação de compra ou venda e não consideram o perfil, os objetivos ou a situação financeira individual do investidor.' })} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-white/[0.06] hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"><Info className="h-4 w-4" aria-hidden="true" /> Sobre a análise</button></footer>
+    {about && <AboutModal title={about.title} text={about.text} onClose={() => setAbout(null)} />}
+  </>;
 };
 
 export const FundamentalAnalysisTab: React.FC = () => {
@@ -1212,7 +1574,8 @@ export const FundamentalAnalysisTab: React.FC = () => {
     skipNextSearch.current = true;
     setQuery(`${company.ticker} · ${company.nome}`);
     setSearchResults([]);
-    void loadAnalysis(company.ticker);
+    setSelectedTicker(company.ticker);
+    setAnalysis(null);
   };
 
   const clearSearch = () => {
@@ -1229,197 +1592,84 @@ export const FundamentalAnalysisTab: React.FC = () => {
     searchInputRef.current?.focus();
   };
 
-  const primaryAnalysis = analysis;
-  const primaryDataset = primaryAnalysis?.dataset;
+  const submitAnalysis = () => {
+    const ticker = selectedTicker ?? query.trim().toUpperCase();
+    if (!/^[A-Z]{4}[0-9]{1,2}$/.test(ticker)) {
+      setError('Selecione uma empresa da lista ou informe um ticker válido da B3.');
+      return;
+    }
+    setSearchResults([]);
+    void loadAnalysis(ticker);
+  };
 
   return (
-    <div className="ig-page fundamental-analysis-page lg:min-h-[calc(100dvh-6rem)]">
+    <main className="ig-page fundamental-analysis-page lg:min-h-[calc(100dvh-6rem)]">
       <header className="ig-page-header">
         <div className="flex min-w-0 items-center gap-3">
           <div className="ig-icon-tile"><Scale className="h-5 w-5" /></div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-black tracking-tight text-white sm:text-2xl">Raio-X <span className="text-emerald-400">da Empresa</span></h2>
-              <span className="rounded-full border border-emerald-400/20 bg-emerald-400/[0.08] px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.12em] text-emerald-300">consulta sob demanda</span>
-            </div>
-            <p className="mt-1 max-w-3xl text-sm font-medium leading-relaxed text-slate-400">Pesquise uma empresa da B3. O backend consulta a cotação, os demonstrativos oficiais e os proventos antes de calcular a análise.</p>
+          <div>
+            <h2 className="text-xl font-black tracking-tight text-white sm:text-2xl">Análise fundamentalista</h2>
+            <p className="mt-1 text-sm text-slate-400">Demonstrativos anuais, preço, dividendos e critérios de qualidade em um relatório.</p>
           </div>
         </div>
-        {selectedTicker && (
-          <button type="button" className="ig-secondary-button" disabled={isAnalyzing} onClick={() => void loadAnalysis(selectedTicker)}>
-            <RefreshCw className={`h-3.5 w-3.5 ${isAnalyzing ? 'animate-spin' : ''}`} /> Consultar novamente
-          </button>
-        )}
+        {analysis && <button type="button" className="ig-secondary-button" onClick={clearSearch}>Nova análise</button>}
       </header>
 
-      <section className="relative z-40" aria-label="Pesquisar empresa">
-        <div className="block">
-          <label className="sr-only" htmlFor="fundamental-company-search">Pesquisar empresa por nome ou ticker</label>
-          <span className="ig-command-bar flex min-h-14 items-center gap-3 px-3">
-            {isSearching ? <LoaderCircle className="h-5 w-5 shrink-0 animate-spin text-cyan-300" /> : <Search className="h-5 w-5 shrink-0 text-emerald-400" />}
-            <input
-              ref={searchInputRef}
-              id="fundamental-company-search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setError(null);
-              }}
-              role="combobox"
-              aria-autocomplete="list"
-              aria-expanded={searchResults.length > 0}
-              aria-controls="fundamental-company-results"
-              placeholder="Digite o nome ou ticker da empresa, por exemplo: Petrobras ou PETR4"
-              className="min-w-0 flex-1 bg-transparent py-3 text-sm font-bold text-slate-100 outline-none focus-visible:outline-none placeholder:font-medium placeholder:text-slate-500"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition duration-200 ease-out hover:bg-white/[0.06] hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40"
-                aria-label="Limpar pesquisa e análise"
-                title="Limpar pesquisa e análise"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-            <span className="hidden shrink-0 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5 text-[10px] font-bold text-slate-500 sm:block">B3 · ações e units</span>
-          </span>
+      {!analysis && <section className="space-y-4" aria-labelledby="new-analysis-title">
+        <div className="px-1">
+          <h3 id="new-analysis-title" className="text-xl font-extrabold text-white">Nova análise</h3>
+          <p className="mt-1 text-sm text-slate-400">Informe um ticker da B3 e consulte o demonstrativo anual disponível.</p>
         </div>
-        {searchResults.length > 0 && (
-          <div id="fundamental-company-results" role="listbox" className="absolute inset-x-0 top-[calc(100%+0.35rem)] max-h-80 overflow-y-auto rounded-2xl border border-[var(--border-ui)] bg-[var(--surface-primary)] p-1.5 shadow-2xl">
-            {searchResults.map((company) => (
-              <button
-                key={company.ticker}
-                type="button"
-                role="option"
-                aria-selected={selectedTicker === company.ticker}
-                onClick={() => selectCompany(company)}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-emerald-400/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/40"
-              >
-                <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-black/15 font-mono text-xs font-black text-emerald-300">{company.ticker}</span>
-                <span className="min-w-0 flex-1">
-                  <strong className="block truncate text-sm text-slate-100">{company.nome}</strong>
-                  <span className="mt-0.5 block truncate text-[11px] font-medium text-slate-500">{company.setor || 'Setor não informado'}{company.subsetor ? ` · ${company.subsetor}` : ''}</span>
-                </span>
-                {company.preco != null && (
-                  <span className="shrink-0 text-right font-mono text-xs font-bold tabular-nums text-slate-300">
-                    {currency.format(company.preco)}
-                    <small className={`mt-0.5 block ${Number(company.variacaoPercentual) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{Number(company.variacaoPercentual || 0).toFixed(2).replace('.', ',')}%</small>
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-3 py-2.5 text-xs font-semibold leading-relaxed text-rose-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
-        </div>
-      )}
-
-      {isAnalyzing && (
-        <div className="ig-surface flex min-h-64 flex-col items-center justify-center gap-3 p-8 text-center">
-          <LoaderCircle className="h-8 w-8 animate-spin text-emerald-400" />
-          <div>
-            <strong className="text-sm text-slate-100">Consultando mercado e demonstrativos</strong>
-            <p className="mt-1 text-xs text-slate-500">A análise será calculada no backend assim que todas as fontes responderem.</p>
-          </div>
-        </div>
-      )}
-
-      {!isAnalyzing && !primaryAnalysis && !error && (
-        <div className="ig-surface flex min-h-64 flex-col items-center justify-center gap-3 border-dashed p-8 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.06] text-emerald-300"><Database className="h-5 w-5" /></div>
-          <div>
-            <strong className="text-sm text-slate-200">Pesquise uma empresa para começar</strong>
-            <p className="mt-1 max-w-lg text-xs leading-relaxed text-slate-500">Nenhum dado demonstrativo ou cadastral é usado como análise. Cada seleção inicia uma nova consulta no backend.</p>
-          </div>
-        </div>
-      )}
-
-      {!isAnalyzing && primaryAnalysis && primaryDataset && (
-        <>
-          <AnalysisOverview analysis={primaryAnalysis} />
-          <FinancialEvolution analysis={primaryAnalysis} />
-
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/15 bg-amber-400/[0.055] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span><strong>Comparação setorial:</strong> não disponível na fonte atual. As situações abaixo usam somente as regras internas do modelo e não substituem a comparação com empresas equivalentes.</span>
-          </div>
-
-          {METRIC_GROUPS.map((group) => (
-            <MetricTableGroup
-              key={group.id}
-              analysis={primaryAnalysis}
-              title={group.title}
-              description={group.description}
-              metricKeys={group.keys}
-            />
-          ))}
-
-          {primaryAnalysis.dcfScenarios.some((scenario) => scenario.fairPrice !== null) && (
-            <section className="ig-surface min-w-0 p-4" aria-labelledby="dcf-title">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 id="dcf-title" className="flex items-center gap-2 text-sm font-extrabold text-slate-200"><TrendingUp className="h-4 w-4 text-emerald-300" /> Valor estimado pelo caixa futuro</h3>
-                <IndicatorTooltip explanation={DCF_EXPLANATION} ariaLabel="Entender o valor estimado pelo caixa futuro" buttonClassName="h-7 w-7 rounded-lg border border-white/[0.07] text-slate-400 hover:text-emerald-300" />
-              </div>
-              <div className="grid gap-2 md:grid-cols-3">
-                {primaryAnalysis.dcfScenarios.filter((scenario) => scenario.fairPrice !== null).map((scenario) => (
-                  <div key={scenario.id} className="rounded-xl border border-white/[0.06] bg-[#070c16]/65 px-3 py-2.5">
-                    <div className="flex items-center justify-between gap-2"><strong className="text-xs text-slate-300">{scenario.label}</strong><span className="font-mono text-sm font-black tabular-nums text-slate-100">{currency.format(scenario.fairPrice!)}</span></div>
-                    <p className="mt-1 text-[10px] text-slate-500">Crescimento {percentage.format(scenario.growth)} · retorno mínimo {percentage.format(scenario.wacc)}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <section className="grid gap-3 xl:grid-cols-[1.2fr_0.8fr]" aria-label="Limites e método da análise">
-            <article className="ig-surface min-w-0 p-4">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-200"><AlertTriangle className="h-4 w-4 text-amber-300" /> Riscos, alertas e limites</h3>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {primaryAnalysis.alerts.slice(0, 5).map((alert) => (
-                  <div key={alert} className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-[#070c16]/65 px-3 py-2.5 text-xs font-medium leading-relaxed text-slate-400">
-                    <i className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
-                    <span>{alert}</span>
-                  </div>
-                ))}
-              </div>
-            </article>
-
-            <article className="ig-surface min-w-0 p-4">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-200"><BookOpenCheck className="h-4 w-4 text-emerald-300" /> Como chegamos à conclusão</h3>
-              <p className="mt-3 text-xs font-medium leading-relaxed text-slate-400">A pontuação considera crescimento e consistência, rentabilidade, caixa, dívida, juros, dividendos e múltiplos de preço. Os métodos Bazin e Graham entram como referências de valuation; itens sem período ou fonte compatível ficam como “Não disponível”.</p>
-              <p className="mt-2 text-xs font-medium leading-relaxed text-slate-500">Sentimento de mercado, comparação com pares e governança não entram na conclusão enquanto a API não fornecer dados verificáveis para esses grupos.</p>
-            </article>
-          </section>
-
-          <section className="ig-surface min-w-0 p-4" aria-labelledby="analysis-sources-title">
-            <div className="mb-3">
-              <h3 id="analysis-sources-title" className="flex items-center gap-2 text-sm font-extrabold text-slate-200"><Database className="h-4 w-4 text-cyan-300" /> Fontes e atualização</h3>
-              <p className="mt-1 text-[11px] text-slate-500">Origem, data de referência e momento da consulta de cada grupo de dados.</p>
+        <div className="ig-surface relative z-40 p-5 sm:p-6">
+          <label htmlFor="fundamental-company-search" className="block text-sm font-bold text-slate-100">Ticker da ação <span className="text-rose-400">*</span></label>
+          <p className="mt-1 text-xs text-slate-500">Exemplos: PETR4, VALE3, ITUB4, BBAS3</p>
+          <div className="relative mt-3 max-w-lg">
+            <div className="flex items-center gap-2 rounded-xl bg-[#070c16]/65 px-3 transition-colors focus-within:bg-[#102238]">
+              {isSearching ? <LoaderCircle className="h-4 w-4 animate-spin text-emerald-400" /> : <Search className="h-4 w-4 text-slate-500" />}
+              <input
+                ref={searchInputRef}
+                id="fundamental-company-search"
+                value={query}
+                onChange={(event) => { setQuery(event.target.value); setSelectedTicker(null); setError(null); }}
+                onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submitAnalysis(); } }}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={searchResults.length > 0}
+                aria-controls="fundamental-company-results"
+                placeholder="Digite nome ou ticker"
+                className="min-w-0 flex-1 appearance-none border-0 bg-transparent py-3 font-mono text-sm font-bold uppercase text-slate-100 shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 placeholder:normal-case placeholder:font-sans placeholder:font-medium placeholder:text-slate-500"
+              />
+              {query && <button type="button" onClick={clearSearch} aria-label="Limpar pesquisa" className="rounded-md p-1 text-slate-500 hover:text-slate-200"><X className="h-4 w-4" /></button>}
             </div>
-            {(primaryAnalysis.sources ?? []).length > 0 ? (
-              <div className="grid gap-2 md:grid-cols-3">
-                {(primaryAnalysis.sources ?? []).map((source) => (
-                  <a key={source.name} href={source.url} target="_blank" rel="noreferrer" className="group rounded-xl border border-white/[0.06] bg-white/[0.025] p-3 transition hover:border-cyan-400/25 hover:bg-cyan-400/[0.045]">
-                    <span className="flex items-start justify-between gap-2 text-xs font-extrabold text-slate-300">{source.name}<ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-600 transition group-hover:text-cyan-300" /></span>
-                    <span className="mt-1.5 block text-[11px] leading-relaxed text-slate-500">{source.description}</span>
-                    <span className="mt-2 block font-mono text-[10px] tabular-nums text-cyan-300">Referência: {formatSourceDateTime(source.referenceAt)} · consulta: {formatSourceDateTime(source.consultedAt)}</span>
-                  </a>
-                ))}
-              </div>
-            ) : <p className="text-xs text-slate-500">Não disponível.</p>}
-          </section>
+            {searchResults.length > 0 && <div id="fundamental-company-results" role="listbox" className="absolute inset-x-0 top-[calc(100%+0.4rem)] max-h-72 overflow-y-auto rounded-xl border border-white/[0.1] bg-[#0d1b2c] p-1.5 shadow-2xl">
+              {searchResults.map((company) => <button key={company.ticker} type="button" role="option" aria-selected={selectedTicker === company.ticker} onClick={() => selectCompany(company)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-emerald-400/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/40">
+                <span className="font-mono text-xs font-black text-emerald-300">{company.ticker}</span>
+                <span className="truncate text-xs text-slate-300">{company.nome}</span>
+              </button>)}
+            </div>}
+          </div>
+        </div>
+        <div className="ig-surface p-5 sm:p-6">
+          <h4 className="text-sm font-bold text-slate-100">Demonstração (CVM/B3)</h4>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <span className="rounded-lg border border-emerald-400/25 bg-emerald-400/15 px-4 py-2 text-xs font-bold text-emerald-200">DFP Anual</span>
+            <span className="cursor-not-allowed rounded-lg border border-white/[0.05] bg-white/[0.025] px-4 py-2 text-xs font-bold text-slate-600" title="Consulta trimestral ainda não disponível">ITR Trimestral · indisponível</span>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">O relatório usa o último exercício anual disponível na fonte.</p>
+        </div>
+        <button type="button" disabled={isAnalyzing} onClick={submitAnalysis} className="inline-flex items-center gap-2 self-start rounded-xl bg-emerald-500 px-5 py-3 text-sm font-extrabold text-[#071812] transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-60">
+          {isAnalyzing && <LoaderCircle className="h-4 w-4 animate-spin" />}{isAnalyzing ? 'Analisando empresa…' : 'Gerar análise'}
+        </button>
+      </section>}
 
-          <footer className="mt-auto rounded-2xl border border-white/[0.065] bg-[#080d17]/75 px-4 py-3.5 text-center text-xs font-medium leading-relaxed text-slate-500">
-            Esta análise avalia a empresa e o preço do ativo, mas não considera o perfil, os objetivos e a situação financeira individual do investidor.
-          </footer>
-        </>
-      )}
-    </div>
+      {error && <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-xs font-semibold leading-relaxed text-rose-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
+
+      {isAnalyzing && <section className="ig-surface flex items-start gap-4 border-emerald-400/20 p-5" role="status">
+        <LoaderCircle className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-emerald-400" />
+        <div><strong className="text-sm text-slate-100">Consultando mercado e demonstrativos…</strong><p className="mt-1 text-xs text-slate-400">Buscando cotação, demonstrações anuais e proventos verificados para calcular o relatório.</p></div>
+      </section>}
+
+      {!isAnalyzing && analysis && <FundamentalReport key={analysis.dataset.ticker} analysis={analysis} />}
+    </main>
   );
 };

@@ -736,6 +736,21 @@ html:not(.dark) .fundamental-analysis-page [class~="bg-slate-800"] {
   background-color: #dbe6e0 !important;
 }
 
+html:not(.dark) .fundamental-analysis-page {
+  border-radius: 1.25rem;
+  background: #07111f;
+  padding: 1rem;
+}
+
+html:not(.dark) .fundamental-analysis-page .ig-surface {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: #0d1b2c;
+}
+
+html:not(.dark) .fundamental-analysis-page [class~="bg-[#070c16]/65"] {
+  background-color: #091524 !important;
+}
+
 /* Harmonização das telas dark-first com a nova paleta grafite azulada. */
 .dark .theme-shell [class~="bg-[#05070d]"],
 .dark .theme-shell [class~="bg-[#05070d]/80"],

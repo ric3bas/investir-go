@@ -149,6 +149,10 @@ public sealed class FundamentalAnalysisService
             .Where(item => item.Verified)
             .GroupBy(item => item.PaymentDate.Year)
             .ToDictionary(group => group.Key, group => group.Sum(item => item.Rate));
+        periods = periods.Select(period => period with
+        {
+            DividendsPerShare = dividendsByYear.TryGetValue(period.Year, out var amount) ? amount : null
+        }).ToList();
 
         var company = FindCompany(companyDocument.RootElement, symbol);
         var name = company.HasValue
@@ -441,7 +445,10 @@ public sealed class FundamentalAnalysisService
             quoteAsOf.ToString("O"),
             financialStatementsAsOf.ToString("O"),
             dividendWindowStart.ToString("O"),
-            dividendWindowEnd.ToString("O"));
+            dividendWindowEnd.ToString("O"),
+            marketCap,
+            historicalMedianDps,
+            conservativeDps);
 
         return new AnaliseFundamentalistaDto(
             dataset,

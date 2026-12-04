@@ -25,6 +25,7 @@ import {
   RefreshCw,
   ReceiptText,
   Scale,
+  Columns3,
   PanelLeftClose,
   PanelLeftOpen
 } from 'lucide-react';
@@ -69,6 +70,7 @@ const navigationGroups = [
     group: 'Mercado',
     items: [
       { id: 'fundamentalista', label: 'Análise fundamentalista', icon: Scale },
+      { id: 'recomendacoes', label: 'Carteiras recomendadas', icon: Columns3 },
       { id: 'noticias', label: 'Notícias e favoritos', icon: Newspaper },
       { id: 'proventos', label: 'Proventos recebidos', icon: Coins },
     ]
@@ -346,6 +348,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const mobileLabel: Record<Route, string> = {
     dashboard: 'Visão geral',
     carteira: 'Carteira',
+    recomendacoes: 'Carteiras recomendadas',
     performance: 'Altas e baixas',
     fundamentalista: 'Análise fundamentalista',
     proventos: 'Proventos',

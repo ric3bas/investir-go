@@ -32,6 +32,11 @@ public sealed class FundamentalAnalysisServiceTests
         Assert.Equal(13.39m, analysis.Dataset.Price);
         Assert.Equal(1.19m, analysis.Metrics["dps"].Value);
         Assert.Equal(1.19m / 13.39m, analysis.Metrics["dividendYield"].Value);
+        Assert.Equal(1339m, analysis.Dataset.MarketCapMillions);
+        Assert.Equal(0.80m, analysis.Dataset.HistoricalMedianDps);
+        Assert.Equal(0.80m, analysis.Dataset.ConservativeDps);
+        Assert.Equal(0.80m, analysis.Dataset.Periods.Single(period => period.Year == 2024).DividendsPerShare);
+        Assert.Equal(0.90m, analysis.Dataset.Periods.Single(period => period.Year == 2025).DividendsPerShare);
         Assert.Equal(3, analysis.Sources.Count);
         Assert.DoesNotContain(analysis.Alerts, alert => alert.Contains("9,00", StringComparison.Ordinal));
     }

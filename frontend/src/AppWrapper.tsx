@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
 import { useRouter } from './context/router/RouterContext';
 import { DashboardPage } from './pages/DashboardPage';
+import { RecomendacoesPage } from './pages/RecomendacoesPage';
 
 import { useAuth } from './context/AuthContext';
 import { InvestirApi } from './services/api';
@@ -217,6 +218,7 @@ export const AppWrapper: React.FC = () => {
             {currentRoute === 'carteira' && <CarteiraTab posicoes={posicoes} onOpenNovaOperacao={handleOpenNovaOperacao} onOpenNovoProvento={handleOpenNovoProvento} onOpenLancamentos={() => setModalLancamentosOpen(true)} onOpenImportacaoB3={() => setModalImportacaoB3Open(true)} onSelectTicker={(ticker) => { const at = ativos.find((a) => a.ticker.toUpperCase() === ticker.toUpperCase()); if (at) handleSelectAtivo(at); }} onAtualizarPrecos={handleAtualizarPrecos} carregandoPrecos={carregandoPrecos} />}
             {currentRoute === 'performance' && <PerformanceTab ativos={ativos} favoritos={favoritos} onToggleFavorito={handleToggleFavorito} onSelectAtivo={handleSelectAtivo} onCadastrarAtivo={handleOpenCadastrarAtivo} onSalvarAtivoRapido={handleCadastrarAtivo} onAtualizarPrecos={handleAtualizarPrecos} carregandoPrecos={carregandoPrecos} />}
             {currentRoute === 'fundamentalista' && <FundamentalAnalysisTab />}
+            {currentRoute === 'recomendacoes' && <RecomendacoesPage />}
             {currentRoute === 'noticias' && <NoticiasFavoritosTab key={noticiasTickerFiltro || 'noticias-geral'} ativos={ativos} favoritos={favoritos} initialTickerFiltro={noticiasTickerFiltro} onToggleFavorito={handleToggleFavorito} onSelectAtivo={handleSelectAtivo} />}
             {currentRoute === 'proventos' && <ProventosTab proventos={proventos} onOpenNovoProvento={handleOpenNovoProvento} onExcluirProvento={handleExcluirProvento} />}
             {currentRoute === 'fiscal' && <FiscalTab />}

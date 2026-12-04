@@ -38,7 +38,8 @@ public record PeriodoFinanceiroDto(
     decimal? DilutedShares = null,
     decimal? DividendsRecurring = null,
     decimal? DividendsExtraordinary = null,
-    decimal? EffectiveTaxRate = null);
+    decimal? EffectiveTaxRate = null,
+    decimal? DividendsPerShare = null);
 
 public record PremissasAnaliseDto(
     decimal TargetDividendYield,
@@ -60,7 +61,10 @@ public record DatasetAnaliseDto(
     string? QuoteAsOf,
     string? FinancialStatementsAsOf,
     string? DividendWindowStart,
-    string? DividendWindowEnd);
+    string? DividendWindowEnd,
+    decimal? MarketCapMillions = null,
+    decimal? HistoricalMedianDps = null,
+    decimal? ConservativeDps = null);
 
 public record MetricaAnaliseDto(
     string Key,
