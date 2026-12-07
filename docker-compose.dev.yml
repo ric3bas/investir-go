@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: investirgo-db-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-investir_db}
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: investirgo-api-dev
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5050
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-investir_db};Username=${POSTGRES_USER:-admin};Password=${POSTGRES_PASSWORD:-admin}
+      Security__EnforceHttps: "false"
+      Security__AppUrl: ${APP_URL:-http://localhost:5173}
+      Security__Jwt__SecretKey: ${SECURITY__JWT__SECRETKEY:?Defina SECURITY__JWT__SECRETKEY no .env.local}
+      Security__Jwt__Issuer: InvestirGo
+      Security__Jwt__Audience: InvestirGoClient
+      Security__Jwt__AccessTokenLifetimeMinutes: "10"
+      Security__Totp__EncryptionKeyBase64: ${SECURITY__TOTP__ENCRYPTIONKEYBASE64:?Defina SECURITY__TOTP__ENCRYPTIONKEYBASE64 no .env.local}
+      Security__AllowedOrigins__0: ${APP_URL:-http://localhost:5173}
+      MarketData__BrapiKey: ${BRAPI_KEY:-local-development}
+    ports:
+      - "5050:5050"
+
+volumes:
+  postgres_dev_data:

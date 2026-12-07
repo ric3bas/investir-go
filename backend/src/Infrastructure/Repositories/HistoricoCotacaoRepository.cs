@@ -58,7 +58,7 @@ public sealed class HistoricoCotacaoRepository(DbConnectionFactory dbFactory) : 
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT id, ativo_id AS AtivoId, ticker, data_hora AS DataHora, preco, variacao,
+            SELECT id, ativo_id AS AtivoId, UPPER(ticker) AS ticker, data_hora AS DataHora, preco, variacao,
                    abertura, minima, maxima, volume, tipo_ponto AS TipoPonto, created_at AS CreatedAt
             FROM inv.ativo_historico_cotacoes
             WHERE ticker = @Ticker
@@ -78,7 +78,7 @@ public sealed class HistoricoCotacaoRepository(DbConnectionFactory dbFactory) : 
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT id, ativo_id AS AtivoId, ticker, data_hora AS DataHora, preco, variacao,
+            SELECT id, ativo_id AS AtivoId, UPPER(ticker) AS ticker, data_hora AS DataHora, preco, variacao,
                    abertura, minima, maxima, volume, tipo_ponto AS TipoPonto, created_at AS CreatedAt
             FROM inv.ativo_historico_cotacoes
             WHERE ticker = @Ticker AND tipo_ponto = @TipoPonto

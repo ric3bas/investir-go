@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
 import { useRouter } from './context/router/RouterContext';
 import { DashboardPage } from './pages/DashboardPage';
@@ -110,7 +110,36 @@ export const AppWrapper: React.FC = () => {
     }
   }, [isAuthenticated]);
 
-  const handleToggleFavorito = (ticker: string) => {
+  const handlePesquisarAtivos = useCallback(async (termo: string): Promise<Ativo[]> => {
+    const resultados = await InvestirApi.pesquisarAtivos(termo);
+    if (resultados.length > 0) {
+      setAtivos((atuais) => {
+        const porTicker = new Map(atuais.map((ativo) => [ativo.ticker.toUpperCase(), ativo]));
+        resultados.forEach((ativo) => porTicker.set(ativo.ticker.toUpperCase(), ativo));
+        return Array.from(porTicker.values());
+      });
+    }
+    return resultados;
+  }, []);
+
+  const handleToggleFavorito = async (ticker: string) => {
+    const tickerNormalizado = ticker.trim().toUpperCase();
+    const jaCarregado = ativos.some((ativo) => ativo.ticker.toUpperCase() === tickerNormalizado);
+
+    if (!jaCarregado) {
+      try {
+        const resultados = await handlePesquisarAtivos(tickerNormalizado);
+        if (!resultados.some((ativo) => ativo.ticker.toUpperCase() === tickerNormalizado)) {
+          setError(`Não foi possível encontrar o ticker ${tickerNormalizado} nas fontes de mercado.`);
+          return;
+        }
+      } catch (err) {
+        console.error('Erro ao pesquisar ativo para favorito:', err);
+        setError(`Não foi possível pesquisar ${tickerNormalizado} agora.`);
+        return;
+      }
+    }
+
     const novos = toggleFavorito(ticker);
     setFavoritos([...novos]);
   };
@@ -219,7 +248,7 @@ export const AppWrapper: React.FC = () => {
             {currentRoute === 'performance' && <PerformanceTab ativos={ativos} favoritos={favoritos} onToggleFavorito={handleToggleFavorito} onSelectAtivo={handleSelectAtivo} onCadastrarAtivo={handleOpenCadastrarAtivo} onSalvarAtivoRapido={handleCadastrarAtivo} onAtualizarPrecos={handleAtualizarPrecos} carregandoPrecos={carregandoPrecos} />}
             {currentRoute === 'fundamentalista' && <FundamentalAnalysisTab />}
             {currentRoute === 'recomendacoes' && <RecomendacoesPage />}
-            {currentRoute === 'noticias' && <NoticiasFavoritosTab key={noticiasTickerFiltro || 'noticias-geral'} ativos={ativos} favoritos={favoritos} initialTickerFiltro={noticiasTickerFiltro} onToggleFavorito={handleToggleFavorito} onSelectAtivo={handleSelectAtivo} />}
+            {currentRoute === 'noticias' && <NoticiasFavoritosTab key={noticiasTickerFiltro || 'noticias-geral'} ativos={ativos} favoritos={favoritos} initialTickerFiltro={noticiasTickerFiltro} onToggleFavorito={handleToggleFavorito} onSearchAtivos={handlePesquisarAtivos} onSelectAtivo={handleSelectAtivo} />}
             {currentRoute === 'proventos' && <ProventosTab proventos={proventos} onOpenNovoProvento={handleOpenNovoProvento} onExcluirProvento={handleExcluirProvento} />}
             {currentRoute === 'fiscal' && <FiscalTab />}
             {currentRoute === 'admin' && <AdminPanelTab />}
@@ -230,7 +259,7 @@ export const AppWrapper: React.FC = () => {
       {/* Modais renderizados no nível raiz para evitar corte por overflow ou sobreposição de headers no mobile */}
       <AtivoDetalhesModal isOpen={modalDetalhesOpen} onClose={() => setModalDetalhesOpen(false)} ativo={selectedAtivo} isFavorito={isFavorito(selectedAtivo?.ticker || '', favoritos)} onToggleFavorito={handleToggleFavorito} onOpenNovaOperacao={handleOpenNovaOperacao} onNavigateToNoticias={handleNavigateToNoticias} />
       <LancamentosModal isOpen={modalLancamentosOpen} onClose={() => setModalLancamentosOpen(false)} operacoes={operacoes} onOpenNovaOperacao={handleOpenNovaOperacao} onExcluirOperacao={handleExcluirOperacao} />
-      <NovaOperacaoModal isOpen={modalOperacaoOpen} onClose={() => setModalOperacaoOpen(false)} ativos={ativos} posicoes={posicoes} defaultTicker={modalTicker} defaultTipo={modalTipoOperacao} onSubmit={handleCriarOperacao} />
+      <NovaOperacaoModal isOpen={modalOperacaoOpen} onClose={() => setModalOperacaoOpen(false)} ativos={ativos} posicoes={posicoes} onSearchAtivos={handlePesquisarAtivos} defaultTicker={modalTicker} defaultTipo={modalTipoOperacao} onSubmit={handleCriarOperacao} />
       <NovoProventoModal isOpen={modalProventoOpen} onClose={() => setModalProventoOpen(false)} ativos={ativos} defaultTicker={modalTicker} onSubmit={handleCriarProvento} />
       <NovoAtivoModal isOpen={modalAtivoOpen} onClose={() => { setModalAtivoOpen(false); setModalAtivoDados(undefined); }} defaultTicker={modalAtivoDados?.ticker} defaultNome={modalAtivoDados?.nome} defaultTipo={modalAtivoDados?.tipo} defaultSetor={modalAtivoDados?.setor} defaultPreco={modalAtivoDados?.precoAtual} defaultDividendYield={modalAtivoDados?.dividendYield} onSubmit={handleCadastrarAtivo} />
       <ImportacaoB3Modal isOpen={modalImportacaoB3Open} onClose={() => setModalImportacaoB3Open(false)} onImportacaoConcluida={carregarDados} />

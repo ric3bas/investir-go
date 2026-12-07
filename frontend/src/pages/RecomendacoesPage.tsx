@@ -10,7 +10,7 @@ const cor: Record<string, string> = {
 export function RecomendacoesPage() {
   return (
     <div className="space-y-6 pb-8">
-      <header className="rounded-2xl border border-white/[0.07] bg-[#0d141b] px-5 py-6 sm:px-7">
+      <header className="ig-surface rounded-2xl px-5 py-6 sm:px-7">
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-400">
           <Layers3 className="h-4 w-4" /> Mercado / Carteiras recomendadas
         </div>
@@ -23,7 +23,7 @@ export function RecomendacoesPage() {
 
       <section aria-label="Comparação das carteiras" className="grid items-start gap-4 lg:grid-cols-3">
         {carteirasRecomendadas.map((carteira) => (
-          <article key={carteira.id} className={`overflow-hidden rounded-2xl border border-white/[0.08] border-t-[3px] bg-[#0d141b] shadow-[0_12px_28px_rgba(0,0,0,0.12)] ${cor[carteira.id]}`}>
+          <article key={carteira.id} className={`ig-surface min-w-0 overflow-hidden rounded-2xl border-t-[3px] shadow-[0_12px_28px_rgba(0,0,0,0.12)] ${cor[carteira.id]}`}>
             <div className="border-b border-white/[0.07] px-5 py-5">
               <div className="flex items-start justify-between gap-3">
                 <div>

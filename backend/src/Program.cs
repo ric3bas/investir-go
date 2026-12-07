@@ -129,6 +129,7 @@ builder.Services.AddScoped<IHistoricoCotacaoRepository, HistoricoCotacaoReposito
 builder.Services.AddScoped<ICarteiraService, CarteiraService>();
 builder.Services.AddScoped<IApuracaoFiscalService, ApuracaoFiscalService>();
 builder.Services.AddScoped<ImportacaoB3Service>();
+builder.Services.AddScoped<AtivoCatalogService>();
 
 // Serviços de Mercado Real
 builder.Services.AddTransient<BrapiResilienceHandler>();

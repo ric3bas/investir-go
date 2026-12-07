@@ -28,6 +28,7 @@ interface NoticiasFavoritosTabProps {
   favoritos: string[];
   initialTickerFiltro?: string;
   onToggleFavorito: (ticker: string) => void;
+  onSearchAtivos: (termo: string) => Promise<Ativo[]>;
   onSelectAtivo: (ativo: Ativo) => void;
 }
 
@@ -36,6 +37,7 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
   favoritos,
   initialTickerFiltro,
   onToggleFavorito,
+  onSearchAtivos,
   onSelectAtivo,
 }) => {
   const [tickerFiltro, setTickerFiltro] = useState<string>(initialTickerFiltro || 'FAVORITOS');
@@ -43,6 +45,30 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
   const [termoBusca, setTermoBusca] = useState<string>('');
   const [modalNoticiaAberta, setModalNoticiaAberta] = useState<NoticiaAtivo | null>(null);
   const [seletorAberto, setSeletorAberto] = useState<boolean>(false);
+  const [buscaAtivo, setBuscaAtivo] = useState('');
+  const [resultadosAtivos, setResultadosAtivos] = useState<Ativo[]>([]);
+  const [buscandoAtivo, setBuscandoAtivo] = useState(false);
+
+  useEffect(() => {
+    const termo = buscaAtivo.trim();
+    if (!seletorAberto || termo.length < 2) {
+      setResultadosAtivos([]);
+      return;
+    }
+
+    const timeout = window.setTimeout(async () => {
+      setBuscandoAtivo(true);
+      try {
+        setResultadosAtivos(await onSearchAtivos(termo));
+      } catch {
+        setResultadosAtivos([]);
+      } finally {
+        setBuscandoAtivo(false);
+      }
+    }, 350);
+
+    return () => window.clearTimeout(timeout);
+  }, [buscaAtivo, onSearchAtivos, seletorAberto]);
 
   useEffect(() => {
     if (initialTickerFiltro) {
@@ -179,6 +205,46 @@ export const NoticiasFavoritosTab: React.FC<NoticiasFavoritosTabProps> = ({
               </h4>
             </div>
             <span className="text-xs text-slate-400">{favoritos.length} de {ativos.length} selecionados</span>
+          </div>
+
+          <div className="relative max-w-xl">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
+            <input
+              type="search"
+              value={buscaAtivo}
+              onChange={(event) => setBuscaAtivo(event.target.value.toUpperCase())}
+              placeholder="Pesquisar ticker ou empresa para adicionar"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-9 pr-3 text-xs uppercase text-slate-200 placeholder:normal-case placeholder-slate-500 outline-none focus:border-amber-500"
+            />
+            {buscaAtivo.trim().length >= 2 && (
+              <div className="absolute inset-x-0 top-[calc(100%+0.35rem)] z-20 overflow-hidden rounded-xl border border-slate-700 bg-slate-950 shadow-2xl">
+                {buscandoAtivo ? (
+                  <p className="px-3 py-3 text-xs text-slate-500">Pesquisando na base e na BRAPI…</p>
+                ) : resultadosAtivos.length === 0 ? (
+                  <p className="px-3 py-3 text-xs text-slate-500">Nenhum ticker encontrado.</p>
+                ) : resultadosAtivos.map((ativo) => {
+                  const selecionado = favoritos.includes(ativo.ticker.toUpperCase());
+                  return (
+                    <button
+                      key={ativo.ticker}
+                      type="button"
+                      onClick={() => {
+                        void onToggleFavorito(ativo.ticker);
+                        setBuscaAtivo('');
+                        setResultadosAtivos([]);
+                      }}
+                      className="flex w-full items-center justify-between gap-3 border-b border-slate-800 px-3 py-2.5 text-left last:border-0 hover:bg-slate-900"
+                    >
+                      <span className="min-w-0">
+                        <strong className="font-mono text-xs text-amber-300">{ativo.ticker}</strong>
+                        <span className="ml-2 truncate text-xs text-slate-300">{ativo.nome}</span>
+                      </span>
+                      <span className="shrink-0 text-[10px] font-semibold text-slate-500">{selecionado ? 'Remover' : 'Favoritar'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2 pt-2">

@@ -11,7 +11,7 @@ public sealed class OperacaoRepository(DbConnectionFactory dbFactory) : IOperaca
     {
         using var conn = dbFactory.CreateConnection();
         var sql = """
-            SELECT o.id, o.ativo_id AS AtivoId, a.ticker AS Ticker, a.nome AS NomeAtivo, a.tipo AS TipoAtivo,
+            SELECT o.id, o.ativo_id AS AtivoId, UPPER(a.ticker) AS Ticker, a.nome AS NomeAtivo, a.tipo AS TipoAtivo,
                    o.tipo_operacao AS TipoOperacao, o.data_operacao AS DataOperacao,
                    o.quantidade AS Quantidade, o.preco_unitario AS PrecoUnitario,
                    o.valor_total AS ValorTotal, o.taxas AS Taxas, o.observacoes AS Observacoes,
@@ -47,7 +47,7 @@ public sealed class OperacaoRepository(DbConnectionFactory dbFactory) : IOperaca
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT o.id, o.ativo_id AS AtivoId, a.ticker AS Ticker, a.nome AS NomeAtivo, a.tipo AS TipoAtivo,
+            SELECT o.id, o.ativo_id AS AtivoId, UPPER(a.ticker) AS Ticker, a.nome AS NomeAtivo, a.tipo AS TipoAtivo,
                    o.tipo_operacao AS TipoOperacao, o.data_operacao AS DataOperacao,
                    o.quantidade AS Quantidade, o.preco_unitario AS PrecoUnitario,
                    o.valor_total AS ValorTotal, o.taxas AS Taxas, o.observacoes AS Observacoes,

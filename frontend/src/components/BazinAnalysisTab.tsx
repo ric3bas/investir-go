@@ -1572,7 +1572,7 @@ export const FundamentalAnalysisTab: React.FC = () => {
 
   const selectCompany = (company: EmpresaPesquisaFundamentalista) => {
     skipNextSearch.current = true;
-    setQuery(`${company.ticker} · ${company.nome}`);
+    setQuery(company.ticker.toUpperCase());
     setSearchResults([]);
     setSelectedTicker(company.ticker);
     setAnalysis(null);
@@ -1630,7 +1630,7 @@ export const FundamentalAnalysisTab: React.FC = () => {
                 ref={searchInputRef}
                 id="fundamental-company-search"
                 value={query}
-                onChange={(event) => { setQuery(event.target.value); setSelectedTicker(null); setError(null); }}
+                onChange={(event) => { setQuery(event.target.value.toUpperCase()); setSelectedTicker(null); setError(null); }}
                 onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submitAnalysis(); } }}
                 role="combobox"
                 aria-autocomplete="list"

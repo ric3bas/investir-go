@@ -11,7 +11,7 @@ public sealed class ProventoRepository(DbConnectionFactory dbFactory) : IProvent
     {
         using var conn = dbFactory.CreateConnection();
         var sql = """
-            SELECT p.id, p.ativo_id AS AtivoId, a.ticker AS Ticker, a.nome AS NomeAtivo,
+            SELECT p.id, p.ativo_id AS AtivoId, UPPER(a.ticker) AS Ticker, a.nome AS NomeAtivo,
                    p.tipo_provento AS TipoProvento, p.data_com AS DataCom,
                    p.data_pagamento AS DataPagamento, p.valor_por_cota AS ValorPorCota,
                    p.quantidade_cotas AS QuantidadeCotas, p.valor_total AS ValorTotal,
@@ -47,7 +47,7 @@ public sealed class ProventoRepository(DbConnectionFactory dbFactory) : IProvent
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT p.id, p.ativo_id AS AtivoId, a.ticker AS Ticker, a.nome AS NomeAtivo,
+            SELECT p.id, p.ativo_id AS AtivoId, UPPER(a.ticker) AS Ticker, a.nome AS NomeAtivo,
                    p.tipo_provento AS TipoProvento, p.data_com AS DataCom,
                    p.data_pagamento AS DataPagamento, p.valor_por_cota AS ValorPorCota,
                    p.quantidade_cotas AS QuantidadeCotas, p.valor_total AS ValorTotal,

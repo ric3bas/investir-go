@@ -6,6 +6,7 @@ interface AtivoComboboxProps {
   ativos: Ativo[];
   selectedTicker: string;
   onSelectAtivo: (ativo: Ativo | { ticker: string; precoAtual: number; nome?: string }) => void;
+  onSearchAtivos?: (termo: string) => Promise<Ativo[]>;
   accentColor?: 'emerald' | 'amber' | 'cyan';
 }
 
@@ -21,6 +22,7 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
   ativos = [],
   selectedTicker = '',
   onSelectAtivo,
+  onSearchAtivos,
   accentColor = 'emerald',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -32,7 +34,20 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
   const listaAtivos = Array.isArray(ativos) ? ativos : [];
 
   useEffect(() => {
-    setQuery(selectedTicker || '');
+    const termo = query.trim();
+    if (!onSearchAtivos || termo.length < 2) return;
+
+    const timeout = window.setTimeout(() => {
+      void onSearchAtivos(termo).catch(() => {
+        // Mantém a busca local disponível quando a fonte externa falhar.
+      });
+    }, 350);
+
+    return () => window.clearTimeout(timeout);
+  }, [query, onSearchAtivos]);
+
+  useEffect(() => {
+    setQuery((selectedTicker || '').toUpperCase());
   }, [selectedTicker]);
 
   // Fecha o dropdown se clicar fora
@@ -95,7 +110,7 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawVal = e.target.value;
+    const rawVal = e.target.value.toUpperCase();
     setQuery(rawVal);
     setHighlightedIndex(0);
 
@@ -176,7 +191,7 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
           }}
           onKeyDown={handleKeyDown}
           placeholder="Digite o código ou nome (ex: BANCO DO BRASIL, BBAS3, TAESA...)"
-          className="w-full py-2.5 pl-2.5 pr-16 bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+          className="w-full py-2.5 pl-2.5 pr-16 bg-transparent text-sm uppercase text-slate-100 placeholder-slate-500 focus:outline-none"
         />
 
         {/* Botão X para limpar e Seta para ver todos */}
@@ -209,7 +224,7 @@ export const AtivoCombobox: React.FC<AtivoComboboxProps> = ({
             <div className="p-4 text-xs text-slate-400 text-center space-y-1">
               <p className="font-semibold text-slate-300">Nenhum ativo encontrado para "{query}"</p>
               <p className="text-[11px] text-slate-500">
-                Cadastre o ativo e informe como ele deve ser tratado no cálculo de impostos antes de registrar uma operação.
+                Se o ticker existir na BRAPI, ele será incluído automaticamente no catálogo.
               </p>
             </div>
           ) : (

@@ -47,7 +47,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   }, [currentRoute]);
 
   return (
-    <div className="theme-shell app-canvas flex h-dvh w-full max-w-full overflow-hidden bg-[#05070d] font-sans text-slate-100">
+    <div className="theme-shell app-canvas flex h-[100svh] max-h-[100svh] w-full max-w-full min-w-0 overflow-hidden overscroll-none bg-[#05070d] font-sans text-slate-100 lg:h-dvh lg:max-h-dvh">
       <Sidebar
         activeTab={currentRoute}
         setActiveTab={navigate}
@@ -59,7 +59,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         onOpenLancamentos={onOpenLancamentos}
         sidebarRecolhida={sidebarRecolhida}
       />
-      <div className="flex h-dvh min-w-0 max-w-full flex-1 flex-col overflow-hidden">
+      <div className="flex h-[100svh] min-w-0 max-w-full flex-1 flex-col overflow-hidden lg:h-dvh">
         <TopHeader
           activeTab={currentRoute}
           setActiveTab={navigate}
@@ -72,7 +72,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           sidebarRecolhida={sidebarRecolhida}
           onToggleSidebar={alternarSidebar}
         />
-        <div id="app-scroll-area" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+        <div id="app-scroll-area" className="min-h-0 w-full max-w-full flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
           <main className="app-main mx-auto min-h-full w-full max-w-[1720px] min-w-0 p-3 sm:p-4 lg:p-5">
             {children}
           </main>

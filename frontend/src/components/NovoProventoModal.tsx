@@ -29,7 +29,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
   onSubmit,
 }) => {
   const listaAtivos = Array.isArray(ativos) ? ativos : [];
-  const [ticker, setTicker] = useState(defaultTicker || '');
+  const [ticker, setTicker] = useState((defaultTicker || '').toUpperCase());
   const [tipoProvento, setTipoProvento] = useState('Dividendo');
   const [dataCom, setDataCom] = useState('');
   const [dataPagamento, setDataPagamento] = useState(new Date().toISOString().split('T')[0]);
@@ -42,7 +42,7 @@ export const NovoProventoModal: React.FC<NovoProventoModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       const initialTicker = (defaultTicker || '').trim();
-      setTicker(initialTicker);
+      setTicker(initialTicker.toUpperCase());
       setDataPagamento(new Date().toISOString().split('T')[0]);
       setValorPorCota('0.50');
       setQuantidadeCotas('100');

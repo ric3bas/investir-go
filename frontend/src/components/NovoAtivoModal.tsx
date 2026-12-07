@@ -32,7 +32,7 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
   defaultDividendYield,
   onSubmit,
 }) => {
-  const [ticker, setTicker] = useState(defaultTicker);
+  const [ticker, setTicker] = useState((defaultTicker || '').toUpperCase());
   const [nome, setNome] = useState(defaultNome);
   const [tipo, setTipo] = useState<TipoAtivo>('Acao');
   const [setor, setSetor] = useState(defaultSetor);
@@ -42,7 +42,7 @@ export const NovoAtivoModal: React.FC<NovoAtivoModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setTicker(defaultTicker || '');
+      setTicker((defaultTicker || '').toUpperCase());
       setNome(defaultNome || '');
       const tipoPadrao: TipoAtivo = defaultTipo || (defaultTicker ? 'OTHER' : 'Acao');
       setTipo(tipoPadrao);

@@ -175,6 +175,14 @@ export const InvestirApi = {
     return Array.isArray(data) ? data : [];
   },
 
+  pesquisarAtivos: async (busca: string): Promise<Ativo[]> => {
+    const { data } = await authClient.get('/ativos/pesquisar', {
+      params: { busca },
+      timeout: 20_000,
+    });
+    return Array.isArray(data) ? data : [];
+  },
+
   atualizarCotacoes: async (tickers?: string[]): Promise<AtualizacaoCotacoes> => {
     const payload = tickers && tickers.length > 0 ? { tickers } : undefined;
     const { data } = await authClient.post('/ativos/atualizar-cotacoes', payload, { timeout: 60_000 });

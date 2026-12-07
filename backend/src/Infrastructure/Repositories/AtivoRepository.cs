@@ -11,7 +11,7 @@ public sealed class AtivoRepository(DbConnectionFactory dbFactory) : IAtivoRepos
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT id, ticker, nome, tipo, setor, preco_atual AS PrecoAtual,
+            SELECT id, UPPER(ticker) AS ticker, nome, tipo, setor, preco_atual AS PrecoAtual,
                    variacao_dia AS VariacaoDia, dividend_yield AS DividendYield,
                    data_atualizacao AS DataAtualizacao, created_at AS CreatedAt
             FROM inv.ativos
@@ -24,7 +24,7 @@ public sealed class AtivoRepository(DbConnectionFactory dbFactory) : IAtivoRepos
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT id, ticker, nome, tipo, setor, preco_atual AS PrecoAtual,
+            SELECT id, UPPER(ticker) AS ticker, nome, tipo, setor, preco_atual AS PrecoAtual,
                    variacao_dia AS VariacaoDia, dividend_yield AS DividendYield,
                    data_atualizacao AS DataAtualizacao, created_at AS CreatedAt
             FROM inv.ativos
@@ -37,7 +37,7 @@ public sealed class AtivoRepository(DbConnectionFactory dbFactory) : IAtivoRepos
     {
         using var conn = dbFactory.CreateConnection();
         const string sql = """
-            SELECT id, ticker, nome, tipo, setor, preco_atual AS PrecoAtual,
+            SELECT id, UPPER(ticker) AS ticker, nome, tipo, setor, preco_atual AS PrecoAtual,
                    variacao_dia AS VariacaoDia, dividend_yield AS DividendYield,
                    data_atualizacao AS DataAtualizacao, created_at AS CreatedAt
             FROM inv.ativos
@@ -52,6 +52,7 @@ public sealed class AtivoRepository(DbConnectionFactory dbFactory) : IAtivoRepos
         const string sql = """
             INSERT INTO inv.ativos (ticker, nome, tipo, setor, preco_atual, variacao_dia, dividend_yield)
             VALUES (UPPER(@Ticker), @Nome, @Tipo, @Setor, @PrecoAtual, @VariacaoDia, @DividendYield)
+            ON CONFLICT (ticker) DO UPDATE SET ticker = EXCLUDED.ticker
             RETURNING id;
         """;
         return await conn.ExecuteScalarAsync<int>(sql, ativo);

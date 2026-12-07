@@ -48,6 +48,7 @@ public static class ApiEndpoints
         group.MapGet("/analise-fundamentalista/empresas", async (
             string? busca,
             FundamentalAnalysisService analysisService,
+            AtivoCatalogService catalogService,
             CancellationToken cancellationToken) =>
         {
             if (string.IsNullOrWhiteSpace(busca) || busca.Trim().Length < 2)
@@ -56,6 +57,7 @@ public static class ApiEndpoints
             try
             {
                 var empresas = await analysisService.PesquisarEmpresasAsync(busca, cancellationToken);
+                await catalogService.SincronizarResultadosAsync(empresas, cancellationToken);
                 return Results.Ok(empresas);
             }
             catch (MarketDataException ex)
@@ -70,10 +72,15 @@ public static class ApiEndpoints
         group.MapGet("/analise-fundamentalista/{ticker}", async (
             string ticker,
             FundamentalAnalysisService analysisService,
+            AtivoCatalogService catalogService,
             CancellationToken cancellationToken) =>
         {
             try
             {
+                var ativo = await catalogService.GarantirAtivoAsync(ticker, cancellationToken);
+                if (ativo is null)
+                    return Results.NotFound(new { message = $"Ticker '{ticker.Trim().ToUpperInvariant()}' não encontrado nas fontes de mercado." });
+
                 var analysis = await analysisService.AnalisarAsync(ticker, cancellationToken);
                 return Results.Ok(analysis);
             }
@@ -182,7 +189,12 @@ public static class ApiEndpoints
             return Results.Ok(op);
         }).WithTags("Operacoes").RequireAuthorization();
 
-        group.MapPost("/operacoes", async (CriarOperacaoDto dto, IOperacaoRepository operacaoRepo, IAtivoRepository ativoRepo, ICurrentUserService currentUser) =>
+        group.MapPost("/operacoes", async (
+            CriarOperacaoDto dto,
+            IOperacaoRepository operacaoRepo,
+            AtivoCatalogService catalogService,
+            ICurrentUserService currentUser,
+            CancellationToken cancellationToken) =>
         {
             if (dto.Quantidade <= 0 || dto.PrecoUnitario <= 0)
             {
@@ -192,12 +204,12 @@ public static class ApiEndpoints
             int ativoId = dto.AtivoId ?? 0;
             if (ativoId <= 0 && !string.IsNullOrWhiteSpace(dto.Ticker))
             {
-                var ativoExistente = await ativoRepo.ObterPorTickerAsync(dto.Ticker.Trim().ToUpper());
+                var ativoExistente = await catalogService.GarantirAtivoAsync(dto.Ticker, cancellationToken);
                 if (ativoExistente is null)
                 {
                     return Results.BadRequest(new
                     {
-                        message = $"Ativo '{dto.Ticker.Trim().ToUpper()}' não cadastrado. Cadastre o ativo e selecione sua classe fiscal antes de registrar a operação."
+                        message = $"Ticker '{dto.Ticker.Trim().ToUpper()}' não encontrado nas fontes de mercado."
                     });
                 }
                 else
@@ -348,6 +360,26 @@ public static class ApiEndpoints
         }).WithTags("Proventos").RequireAuthorization();
 
         // ----------------- ATIVOS (TOP 30 E CATÁLOGO) -----------------
+        group.MapGet("/ativos/pesquisar", async (
+            string? busca,
+            AtivoCatalogService catalogService,
+            CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(busca) || busca.Trim().Length < 2)
+                return Results.Ok(Array.Empty<Ativo>());
+
+            try
+            {
+                var ativos = await catalogService.PesquisarAsync(busca, cancellationToken);
+                return Results.Ok(ativos);
+            }
+            catch (MarketDataException ex)
+            {
+                return Results.Problem(ex.Message, statusCode: StatusCodes.Status502BadGateway,
+                    title: "Pesquisa de ativos indisponível");
+            }
+        }).WithTags("Ativos").RequireAuthorization();
+
         group.MapGet("/ativos", async (IAtivoRepository ativoRepo) =>
         {
             var ativos = await ativoRepo.ObterTodosAsync();

@@ -53,7 +53,7 @@ public sealed class FundamentalAnalysisService
                 return string.IsNullOrWhiteSpace(subType) || subType is "stock" or "unit";
             })
             .Select(item => new EmpresaPesquisaDto(
-                GetString(item, "symbol") ?? string.Empty,
+                (GetString(item, "symbol") ?? string.Empty).Trim().ToUpperInvariant(),
                 GetString(item, "name") ?? GetString(item, "longName") ?? string.Empty,
                 GetString(item, "longName"),
                 GetString(item, "sector"),

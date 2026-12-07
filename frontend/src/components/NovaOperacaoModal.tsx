@@ -9,6 +9,7 @@ interface NovaOperacaoModalProps {
   onClose: () => void;
   ativos: Ativo[];
   posicoes: PosicaoCarteira[];
+  onSearchAtivos?: (termo: string) => Promise<Ativo[]>;
   defaultTicker?: string;
   defaultTipo?: 'COMPRA' | 'VENDA';
   onSubmit: (data: {
@@ -28,12 +29,13 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
   onClose,
   ativos,
   posicoes,
+  onSearchAtivos,
   defaultTicker = '',
   defaultTipo = 'COMPRA',
   onSubmit,
 }) => {
   const listaAtivos = Array.isArray(ativos) ? ativos : [];
-  const [ticker, setTicker] = useState(defaultTicker || '');
+  const [ticker, setTicker] = useState((defaultTicker || '').toUpperCase());
   const [tipoOperacao, setTipoOperacao] = useState<'COMPRA' | 'VENDA'>(defaultTipo || 'COMPRA');
   const [dataOperacao, setDataOperacao] = useState(new Date().toISOString().split('T')[0]);
   const [quantidade, setQuantidade] = useState<string>('100');
@@ -45,7 +47,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       const initialTicker = (defaultTicker || '').trim();
-      setTicker(initialTicker);
+      setTicker(initialTicker.toUpperCase());
       setTipoOperacao(defaultTipo || 'COMPRA');
       setQuantidade('100');
       setTaxas('');
@@ -63,7 +65,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
         setPrecoUnitario('');
       }
     }
-  }, [isOpen, defaultTicker, defaultTipo, listaAtivos]);
+  }, [isOpen, defaultTicker, defaultTipo]);
 
   // Fecha o modal ao pressionar ESC (declarado no nível superior com todos os hooks)
   useEffect(() => {
@@ -94,7 +96,6 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
   const subtotal = qtdNum * precoNum;
   const totalCalculado = subtotal + (tipoOperacao === 'COMPRA' ? taxasNum : -taxasNum);
   const tickerNormalizado = ticker.trim().toUpperCase();
-  const ativoSelecionado = listaAtivos.find((ativo) => ativo.ticker.toUpperCase() === tickerNormalizado);
   const posicaoAtual = posicoes.find((posicao) => posicao.ticker.toUpperCase() === tickerNormalizado);
   const quantidadeAtual = posicaoAtual?.quantidadeCustodia ?? 0;
   const precoMedioAtual = posicaoAtual?.precoMedio ?? 0;
@@ -116,10 +117,6 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
     e.preventDefault();
     if (!ticker.trim()) {
       alert('Informe o código do ativo, por exemplo BBAS3 ou MXRF11.');
-      return;
-    }
-    if (!ativoSelecionado) {
-      alert(`Cadastre ${tickerNormalizado} e informe como esse ativo deve ser tratado no cálculo de impostos.`);
       return;
     }
     if (qtdNum <= 0 || precoNum <= 0) {
@@ -156,7 +153,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex justify-end bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[60] flex w-screen max-w-[100vw] min-w-0 justify-end overflow-x-hidden bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           (e.target as HTMLElement).dataset.mousedown = "true";
@@ -171,7 +168,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-slate-900 sm:border-l sm:border-slate-800 w-full sm:max-w-lg md:max-w-xl h-full shadow-2xl relative overflow-y-auto p-4 sm:p-7 flex flex-col animate-in slide-in-from-right duration-300"
+        className="relative flex h-full w-full min-w-0 max-w-full flex-col overflow-x-hidden overflow-y-auto bg-slate-900 p-4 shadow-2xl animate-in slide-in-from-right duration-300 sm:max-w-lg sm:border-l sm:border-slate-800 sm:p-7 md:max-w-xl"
       >
         {/* Barra Superior Mobile: Botão Voltar */}
         <div className="flex sm:hidden items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
@@ -198,7 +195,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
         </button>
 
         {/* Cabeçalho */}
-        <div className="flex items-center gap-3 mb-5">
+        <div className="mb-5 flex min-w-0 items-center gap-3">
           <div
             className={`w-10 h-10 rounded-2xl flex items-center justify-center ${tipoOperacao === 'COMPRA'
               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
@@ -211,9 +208,9 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
               <ArrowUpRight className="w-5 h-5 stroke-[2.5]" />
             )}
           </div>
-          <div>
-            <h3 className="text-lg font-bold text-slate-100">Registrar Operação</h3>
-            <p className="text-xs text-slate-400">
+          <div className="min-w-0">
+            <h3 className="truncate text-lg font-bold text-slate-100">Registrar Operação</h3>
+            <p className="break-words text-xs text-slate-400">
               {tipoOperacao === 'COMPRA'
                 ? 'Atualiza o preço médio e adiciona as unidades à carteira'
                 : 'Calcula o ganho ou a perda e retira as unidades da carteira'}
@@ -253,6 +250,7 @@ export const NovaOperacaoModal: React.FC<NovaOperacaoModalProps> = ({
             ativos={listaAtivos}
             selectedTicker={ticker}
             onSelectAtivo={handleSelectAtivo}
+            onSearchAtivos={onSearchAtivos}
             accentColor={tipoOperacao === 'COMPRA' ? 'emerald' : 'cyan'}
           />
 
